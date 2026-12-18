@@ -1,0 +1,201 @@
+-- WhereToTrain [Forever] - the direction arrow, the same as in Fieldkit: a round icon, an arrow
+-- circling it in the direction to walk, the distance and the name below, short sounds.
+-- Shift + drag moves it, right-click removes it.
+-- License: GPL-3.0-or-later
+
+local ADDON, ns = ...
+local TX = ns.TX
+local floor, sqrt, sin, cos, atan2, abs, pi = math.floor, math.sqrt, math.sin, math.cos, math.atan2, math.abs, math.pi
+
+local SIZE, ICON, ORBIT = 64, 34, 27
+local ARRIVED = 10          -- yards
+local AREA = 25             -- yards, for a place where something is to do
+local OFF_COURSE, ON_COURSE = pi / 4, pi / 9
+local SOUND_GAP = 3
+
+local frame, ring, icon, arrow, dist, name
+local target
+local offCourse, lastSound, lastPos, lastMove = false, -100, nil, 0
+
+local A = {}
+ns.Arrow = A
+
+local SOUNDS = {
+    right = { "IG_MINIMAP_ZOOM_IN", 864 }, left = { "IG_MINIMAP_ZOOM_OUT", 867 },
+    back = { "IG_MAINMENU_OPTION_CHECKBOX_ON", 856 }, there = { "MAP_PING", 3175 },
+}
+local function Play(kind)
+    if ns.S().arrowSound == false then return end
+    local n = SOUNDS[kind]
+    pcall(PlaySound, (SOUNDKIT and SOUNDKIT[n[1]]) or n[2], "SFX")
+end
+
+local function Place()
+    frame:ClearAllPoints()
+    frame:SetPoint("TOP", UIParent, "TOP", ns.S().arrowX or 0, ns.S().arrowY or -150)
+end
+
+local function Update()
+    local t = target
+    if not t then frame:Hide() return end
+    local pc, px, py = ns.PlayerWorld()
+    if not (pc and t.cont and pc == t.cont) then
+        arrow:Hide()
+        dist:SetText(TX("other region", "andere Region"))
+        dist:SetTextColor(0.7, 0.7, 0.7)
+        return
+    end
+    local dx, dy = t.wx - px, t.wy - py -- north, west
+    local yards = sqrt(dx * dx + dy * dy)
+    dist:SetText(ns.DistText(yards) or "")
+    local now = GetTime()
+    if not lastPos or abs(px - lastPos[1]) + abs(py - lastPos[2]) > 0.3 then lastMove = now end
+    lastPos = { px, py }
+    -- something to do in an area: the next place may be nearer by now
+    if t.quest and now - (t.looked or now) > 2 then
+        t.looked = now
+        ns.Follow.Check()
+        if target ~= t then return end
+    end
+    t.looked = t.looked or now
+    if yards <= (t.quest and t.quest.kind == "obj" and AREA or ARRIVED) then
+        if not t.near then Play("there") end
+        t.near = true
+        -- a trainer may stand upstairs: stay until the trainer window opens
+        -- a quest: stay until it is taken, done or handed in
+        if t.trainer or (t.quest and not t.quest.tooEarly) then
+            arrow:Hide()
+            dist:SetText(TX("Here", "Hier"))
+            dist:SetTextColor(0.3, 1, 0.3)
+        else
+            ns.Follow.Stop(nil)
+            A.Clear()
+        end
+        return
+    elseif yards > ARRIVED * 2 then
+        t.near = nil -- walked away again: the next arrival gets its sound
+    end
+    local facing = GetPlayerFacing and GetPlayerFacing()
+    if type(facing) ~= "number" then
+        arrow:Hide()
+        dist:SetTextColor(1, 0.82, 0)
+        return
+    end
+    local rel = (atan2(dy, dx) - facing + pi) % (2 * pi) - pi
+    arrow:Show()
+    arrow:ClearAllPoints()
+    arrow:SetPoint("CENTER", ring, "CENTER", -sin(rel) * ORBIT, cos(rel) * ORBIT)
+    arrow:SetRotation(rel)
+    local a = abs(rel)
+    local r, g, b = 1, 0.3, 0.3
+    if a < ON_COURSE * 1.5 then r, g, b = 0.3, 1, 0.3 elseif a < pi / 2 then r, g, b = 1, 0.85, 0.2 end
+    arrow:SetVertexColor(r, g, b)
+    dist:SetTextColor(r, g, b)
+    local quiet = (now - lastMove > 1) or InCombatLockdown() or (UnitOnTaxi and UnitOnTaxi("player"))
+    if a > OFF_COURSE then
+        if not offCourse and not quiet and now - lastSound > SOUND_GAP then
+            Play(rel > 0 and "left" or "right")
+            lastSound, offCourse = now, true
+        end
+    elseif a < ON_COURSE and offCourse then
+        offCourse = false
+        if not quiet then Play("back") end
+    end
+end
+
+local function Make()
+    frame = CreateFrame("Frame", "WhereToTrainArrow", UIParent)
+    frame:SetSize(SIZE, SIZE + 28)
+    frame:SetFrameStrata("MEDIUM")
+    frame:SetClampedToScreen(true)
+    local function Round(tex)
+        local m = frame:CreateMaskTexture()
+        m:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        m:SetAllPoints(tex)
+        tex:AddMaskTexture(m)
+    end
+    local function Disc(size, sub, r, g, b)
+        local t = frame:CreateTexture(nil, "BACKGROUND", nil, sub)
+        t:SetSize(size, size)
+        t:SetPoint("CENTER", frame, "TOP", 0, -SIZE / 2)
+        t:SetTexture("Interface\\Buttons\\WHITE8x8")
+        t:SetVertexColor(r, g, b, 1)
+        Round(t)
+        return t
+    end
+    Disc(ICON + 6, 1, 0.85, 0.68, 0.25)
+    ring = Disc(ICON + 2, 2, 0.05, 0.05, 0.05)
+    icon = frame:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(ICON - 2, ICON - 2)
+    icon:SetPoint("CENTER", ring, "CENTER")
+    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    Round(icon)
+    arrow = frame:CreateTexture(nil, "OVERLAY")
+    local ok = pcall(arrow.SetAtlas, arrow, "Navigation-Tracked-Arrow", false)
+    if not ok or not arrow:GetAtlas() then arrow:SetTexture("Interface\\Minimap\\MinimapArrow") end
+    arrow:SetSize(22, 18)
+    dist = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    dist:SetPoint("TOP", ring, "BOTTOM", 0, -6)
+    name = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    name:SetPoint("TOP", dist, "BOTTOM", 0, -1)
+
+    frame:SetMovable(true)
+    frame:EnableMouse(true)
+    frame:RegisterForDrag("LeftButton")
+    frame:SetScript("OnDragStart", function(self) if IsShiftKeyDown() then self:StartMoving() end end)
+    frame:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local x, top = self:GetCenter(), self:GetTop()
+        local mid, stop = UIParent:GetCenter(), UIParent:GetTop()
+        if x and top and mid and stop then ns.S().arrowX, ns.S().arrowY = floor(x - mid + 0.5), floor(top - stop + 0.5) end
+        Place()
+    end)
+    frame:SetScript("OnMouseUp", function(_, button) if button == "RightButton" then ns.Follow.Stop(false); A.Clear() end end)
+    frame:SetScript("OnEnter", function(self)
+        if not target then return end
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine(target.name, 1, 1, 1)
+        GameTooltip:AddLine(ns.ZoneName(target.map), 1, 0.82, 0)
+        GameTooltip:AddLine(TX("Right-click: remove.", "Rechtsklick: entfernen."), 0.5, 0.75, 1)
+        GameTooltip:AddLine(TX("Shift + drag: move.", "Umschalt + Ziehen: verschieben."), 0.5, 0.75, 1)
+        GameTooltip:Show()
+    end)
+    frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    local acc = 0
+    frame:SetScript("OnUpdate", function(_, el)
+        acc = acc + el
+        if acc < 0.05 then return end
+        acc = 0
+        Update()
+    end)
+    frame:Hide()
+end
+
+-- p = { map, x, y, name }, trainer = true when it leads to a class trainer,
+-- toLearn = true when spells are planned: then the arrow goes away once they are learned
+-- quest = { kind, tooEarly, spell } when it follows a quest
+function A.Set(p, trainer, toLearn, quest)
+    if not p then return end
+    if not frame then Make() end
+    local cont, wx, wy = ns.World(p.map, p.x, p.y)
+    target = { map = p.map, name = p.name or "?", cont = cont, wx = wx, wy = wy, trainer = trainer, npc = p.npc, toLearn = toLearn, quest = quest }
+    icon:SetTexture(trainer and "Interface\\Icons\\INV_Misc_Book_09" or quest and ns.SpellIcon(quest.spell) or "Interface\\Icons\\INV_Misc_Note_01")
+    name:SetText(target.name)
+    offCourse, lastPos = false, nil
+    Place()
+    frame:Show()
+    Update()
+end
+function A.Clear()
+    target = nil
+    if frame then frame:Hide() end
+end
+-- talking to this trainer: the arrow has done its job
+function A.Talked(npc)
+    if target and target.trainer and target.npc == npc then
+        A.Clear()
+        ns.Follow.Check(true) -- back to the quest
+    end
+end
+function A.IsTrainer() return target ~= nil and target.trainer == true end
+function A.ToLearn() return target ~= nil and target.toLearn == true end

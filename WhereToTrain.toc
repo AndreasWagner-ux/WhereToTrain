@@ -1,0 +1,18 @@
+## Interface: 16001
+## Title: |cff80d4ffWhere to Train?|r [Forever]
+## Notes: What your class can learn, what it costs and the way to the nearest class trainer.
+## Notes-deDE: Was deine Klasse lernen kann, was es kostet und der Weg zum nächsten Klassenlehrer.
+## Author: Andreaswagner-ux
+## Version: 0.1.0
+## SavedVariables: WhereToTrainDB
+## SavedVariablesPerCharacter: WhereToTrainCharDB
+## X-License: GPL-3.0-or-later
+## X-Website: https://github.com/AndreasWagner-ux/WhereToTrain
+
+ClassTrainers.lua
+Spells.lua
+Quests.lua
+Core.lua
+Quest.lua
+Arrow.lua
+List.lua
