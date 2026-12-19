@@ -467,11 +467,26 @@ end
 ------------------------------------------------------------
 -- Window
 ------------------------------------------------------------
+-- where the window opens until you move it: beside the minimap, near the skill bar (Andreas)
+local function Home()
+    f:ClearAllPoints()
+    local p = ns.S().listPos
+    if p then f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) return end
+    local zone = MinimapCluster and MinimapCluster.ZoneTextButton
+    local x = zone and zone:IsVisible() and zone:GetCenter()
+    if not x then f:SetPoint("CENTER")
+    elseif x * zone:GetEffectiveScale() > UIParent:GetWidth() * UIParent:GetEffectiveScale() / 2 then f:SetPoint("TOPRIGHT", zone, "TOPLEFT", -41, -59)
+    else f:SetPoint("TOPLEFT", zone, "TOPRIGHT", 41, -59) end
+end
+function M.Reset()
+    ns.S().listPos = nil
+    if f then Home() end
+end
+
 local function Make()
     f = CreateFrame("Frame", "WhereToTrainList", UIParent, "BackdropTemplate")
     f:SetSize(W, H)
-    local p = ns.S().listPos
-    if p then f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else f:SetPoint("CENTER") end
+    Home()
     f:SetFrameStrata("HIGH")
     f:SetToplevel(true)
     f:SetClampedToScreen(true)
@@ -497,7 +512,7 @@ local function Make()
     title:SetTextColor(unpack(ACCENT))
     title:SetText("Where to Train?")
     f.mode = FlatButton(f, "", 130, 20)
-    f.mode:SetPoint("TOPRIGHT", -30, -4)
+    f.mode:SetPoint("TOPRIGHT", -54, -4)
     f.mode.text:SetTextColor(1, 0.82, 0)
     f.mode:SetScript("OnClick", function() M.Mode(not prof) end)
     f.mode:HookScript("OnEnter", function(self)
@@ -519,6 +534,20 @@ local function Make()
     x:SetScript("OnEnter", function(self) self.t:SetTextColor(1, 0.4, 0.4) end)
     x:SetScript("OnLeave", function(self) self.t:SetTextColor(1, 1, 1) end)
     x:SetScript("OnClick", function() f:Hide() end)
+
+    local gear = CreateFrame("Button", nil, f)
+    gear:SetSize(18, 18)
+    gear:SetPoint("RIGHT", x, "LEFT", -4, 0)
+    gear:SetNormalTexture("Interface\\Buttons\\UI-OptionsButton")
+    gear:SetHighlightTexture("Interface\\Buttons\\UI-OptionsButton", "ADD")
+    gear:SetScript("OnClick", function() ns.ToggleSetup() end)
+    gear:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine("Setup", 1, 1, 1)
+        GameTooltip:AddLine(TX("Also /wtt setup", "Auch /wtt setup"), 0.7, 0.7, 0.7)
+        GameTooltip:Show()
+    end)
+    gear:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
     f.who = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     f.known = FlatButton(f, "", 180)
@@ -622,6 +651,18 @@ function M.Toggle()
     M.Jump()
 end
 
+-- the recipes, scrolled to one profession (click in the skill bar at the minimap)
+function M.ShowProf(p)
+    if not f then Make() end
+    f:Show()
+    prof = true
+    if WhereToTrainCharDB.closed then WhereToTrainCharDB.closed[p.key] = nil end
+    M.Update()
+    offset = 0
+    for i, l in ipairs(lines) do if l.prof == p then offset = i - 1 end end
+    Draw()
+end
+
 ------------------------------------------------------------
 -- Minimap button
 ------------------------------------------------------------
@@ -638,7 +679,7 @@ function ns.Minimap()
         mm:SetSize(31, 31)
         mm:SetFrameStrata("MEDIUM")
         mm:SetFrameLevel(8)
-        mm:RegisterForClicks("LeftButtonUp")
+        mm:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         mm:RegisterForDrag("LeftButton")
         mm:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
         local icon = mm:CreateTexture(nil, "ARTWORK")
@@ -654,7 +695,7 @@ function ns.Minimap()
         border:SetSize(53, 53)
         border:SetPoint("TOPLEFT")
         border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
-        mm:SetScript("OnClick", M.Toggle)
+        mm:SetScript("OnClick", function(_, button) if button == "RightButton" then ns.ToggleSetup() else M.Toggle() end end)
         mm:SetScript("OnDragStart", function(self)
             self:SetScript("OnUpdate", function()
                 local mx, my = Minimap:GetCenter()
@@ -670,6 +711,7 @@ function ns.Minimap()
             GameTooltip:AddLine("Where to Train?", unpack(ACCENT))
             GameTooltip:AddLine((ns.Summary()), 1, 1, 1)
             GameTooltip:AddLine(TX("Click: spell list", "Klick: Zauberliste"), 0.7, 0.7, 0.7)
+            GameTooltip:AddLine(TX("Right-click: setup", "Rechtsklick: Setup"), 0.7, 0.7, 0.7)
             GameTooltip:Show()
         end)
         mm:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -691,6 +733,10 @@ SlashCmdList.WHERETOTRAIN = function(msg)
     elseif msg == "berufe" or msg == "prof" then
         if not (f and f:IsShown()) then M.Toggle() end
         M.Mode(true)
+    elseif msg == "skill" or msg == "skills" then
+        ns.Skills.Toggle()
+    elseif msg == "setup" or msg == "config" then
+        ns.ToggleSetup()
     else
         M.Toggle()
     end

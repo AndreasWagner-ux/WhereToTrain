@@ -1,5 +1,27 @@
 # Changelog
 
+## Version 0.1.2
+
+Copy all four folders from the zip (`WhereToTrain`, `NexusDB`, `NexusDB_Classes`, `NexusDB_Professions`) and restart the game once, a /reload is not enough.
+
+### English
+
+- New: **skill bar at the minimap.** Below the zone name you see your professions with your skill, like 56/75. Yellow: close to the cap. Red: cap reached. Point at an icon to see what the trainer has for you now and what comes next, click it for the recipes. The minimap and the mail icon make room.
+- New: **setup** with the gear in the title bar, right-click on the minimap button or `/wtt setup`: minimap button, learned entries, sounds, metres or yards, show the skill bar or move it freely, age of the data, reset windows.
+- The window opens beside the minimap until you move it.
+- The data now comes from **NexusDB**, which is in the zip. Your earlier visits to trainers are kept.
+- Some recipes show the right skill now, above all in tailoring, and some trainers have their German name.
+- In the folder `WhereToTrain` you may delete `Spells.lua`, `Quests.lua`, `ClassTrainers.lua` and `Recipes.lua` from the old version.
+
+### Deutsch
+
+- Neu: **Skill-Leiste an der Minimap.** Unter dem Zonennamen stehen deine Berufe mit deinem Skill, zum Beispiel 56/75. Gelb: Limit fast erreicht. Rot: Limit erreicht. Mit der Maus über einem Icon siehst du, was der Lehrer jetzt für dich hat und was als Nächstes kommt, ein Klick öffnet die Rezepte. Minimap und Briefsymbol machen Platz.
+- Neu: **Setup** über das Zahnrad in der Titelleiste, Rechtsklick auf den Minimap-Button oder `/wtt setup`: Minimap-Button, Gelerntes, Töne, Meter oder Yards, Skill-Leiste anzeigen oder frei verschieben, Stand der Daten, Fenster zurücksetzen.
+- Das Fenster öffnet sich neben der Minimap, bis du es verschiebst.
+- Die Daten kommen jetzt aus **NexusDB**, das in der Zip-Datei liegt. Deine bisherigen Lehrerbesuche bleiben erhalten.
+- Einige Rezepte zeigen jetzt den richtigen Skill, vor allem in der Schneiderei, und einige Lehrer haben ihren deutschen Namen.
+- Im Ordner `WhereToTrain` kannst du `Spells.lua`, `Quests.lua`, `ClassTrainers.lua` und `Recipes.lua` aus der alten Version löschen.
+
 ## Version 0.1.1
 
 Two new files: restart the game once, a /reload is not enough.

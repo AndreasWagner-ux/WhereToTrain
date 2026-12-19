@@ -8,6 +8,10 @@ function ns.TX(en, de) return DE and de or en end
 ns.DE = DE
 local TX = ns.TX
 
+-- the data and the shared memory of trainer visits come from NexusDB
+local DB = NexusDB_AW_API
+ns.DB = DB
+
 local CLASS = select(2, UnitClass("player"))
 local RACE = select(3, UnitRace("player"))
 local BANK = (Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player) or 0
@@ -15,7 +19,7 @@ local BANK = (Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Playe
 ------------------------------------------------------------
 -- Saved data
 ------------------------------------------------------------
--- WhereToTrainDB: settings, trainers = what you saw at trainers, spells = their real levels and prices
+-- WhereToTrainDB: settings (trainers, spells, recipes, profTrainers: visits from before NexusDB, only read once)
 -- WhereToTrainCharDB: pick = your own ticks (true / false), everything else is ticked by default
 local function InitDB()
     WhereToTrainDB = WhereToTrainDB or {}
@@ -24,10 +28,21 @@ local function InitDB()
     local s = d.settings
     if s.units == nil then s.units = DE and "m" or "yd" end
     if s.minimap == nil then s.minimap = true end
-    d.trainers = d.trainers or {}
-    d.spells = d.spells or {}
     WhereToTrainCharDB = WhereToTrainCharDB or {}
     WhereToTrainCharDB.pick = WhereToTrainCharDB.pick or {}
+end
+-- visits kept before there was NexusDB move over once
+local function TakeOver()
+    local d, visits = WhereToTrainDB, {}
+    for npc, t in pairs(d.trainers or {}) do
+        visits[#visits + 1] = { npc = npc, name = t.name, side = t.side, map = t.map, x = t.x, y = t.y, time = t.time, class = t.class, top = t.top }
+    end
+    for npc, t in pairs(d.profTrainers or {}) do
+        visits[#visits + 1] = { npc = npc, name = t.name, side = t.side, map = t.map, x = t.x, y = t.y, time = t.time, teach = t.teach, shown = t.shown }
+    end
+    visits[#visits + 1] = { spells = d.spells or {} }
+    visits[#visits + 1] = { spells = d.recipes or {} }
+    DB.TakeOver(ADDON, visits)
 end
 function ns.S() return WhereToTrainDB.settings end
 local function Pick() return WhereToTrainCharDB.pick end
@@ -47,22 +62,17 @@ local list = {}
 local function Build()
     wipe(byId); wipe(needs); wipe(list)
     local fac = UnitFactionGroup("player")
-    for _, e in ipairs((ns.Spells or {})[CLASS] or {}) do
+    for _, e in ipairs(DB.ClassSpells(CLASS)) do
         -- pet and portal trainers come with the settings window
-        if (not e.race or e.race == RACE) and (not e.f or e.f == fac) and not e.pet and not e.portal then
-            local seen = WhereToTrainDB.spells[e[2]]
-            local s = {
-                id = e[2], level = seen and seen.level or e[1], cost = seen and seen.cost or e[3],
-                req = e.r, talent = e.t, skills = e.s,
-            }
-            list[#list + 1] = s
-            byId[s.id] = s
+        if (not e.race or e.race == RACE) and (not e.faction or e.faction == fac) and not e.pet and not e.portal then
+            list[#list + 1] = e
+            byId[e.id] = e
         end
     end
-    for _, e in ipairs((ns.QuestSpells or {})[CLASS] or {}) do
-        for _, r in ipairs(e[3]) do
-            if r == RACE and not byId[e[2]] then
-                local s = { id = e[2], level = e[1], cost = 0, quest = true, q = e.q, areas = e.areas }
+    for _, e in ipairs(DB.QuestSpells(CLASS)) do
+        for _, r in ipairs(e.races) do
+            if r == RACE and not byId[e.id] then
+                local s = { id = e.id, level = e.level, cost = 0, quest = true, q = e.quests, areas = e.areas }
                 list[#list + 1] = s
                 byId[s.id] = s
             end
@@ -114,7 +124,7 @@ function ns.Known(id)
     if not v then
         if not replaced then
             replaced = {}
-            for _, g in ipairs((ns.Replaced or {})[CLASS] or {}) do
+            for _, g in ipairs(DB.ReplacedSpells(CLASS)) do
                 for i, sid in ipairs(g) do replaced[sid] = { g, i } end
             end
         end
@@ -341,22 +351,11 @@ end
 
 -- the nearest class trainer of your side who teaches spells of your level
 function ns.NearestTrainer()
-    local side = UnitFactionGroup("player") == "Horde" and "H" or "A"
     local _, _, need = ns.Sum()
     if need == 0 then need = ns.Level() end
-    local pts, have = {}, {}
-    for _, t in ipairs((ns.ClassTrainers or {})[CLASS] or {}) do
-        have[t[1]] = true
-        if (t[5] == side or t[5] == "B") and (not t[6] or need <= t[6]) then
-            local m = WhereToTrainDB.trainers[t[1]]
-            pts[#pts + 1] = { npc = t[1], map = t[2], x = t[3], y = t[4], name = m and m.name or (DE and t[8]) or t[7] }
-        end
-    end
-    -- trainers you met that the data does not have
-    for npc, m in pairs(WhereToTrainDB.trainers) do
-        if not have[npc] and m.class == CLASS and m.side == side and m.map and m.x and (m.top or 0) >= need then
-            pts[#pts + 1] = { npc = npc, map = m.map, x = m.x, y = m.y, name = m.name }
-        end
+    local pts = {}
+    for _, t in ipairs(DB.ClassTrainers(CLASS)) do
+        if not t.top or need <= t.top then pts[#pts + 1] = t end
     end
     return ns.Nearest(pts)
 end
@@ -407,34 +406,32 @@ local function Record()
     if not npc then return end
     local offers = ReadTrainer()
     if IsTradeskillTrainer and IsTradeskillTrainer() then ns.Prof.Record(npc, offers) return end
-    local found, mine, top = {}, 0, 0
+    local mine, top, teach, spells = 0, 0, {}, {}
+    -- from Honored on the trainer gives a discount: then the price is not the base price
+    local full = (UnitReaction("npc", "player") or 4) < 6
     for _, o in ipairs(offers) do
         if o.id then
-            found[#found + 1] = { o.id, o.level, o.cost }
-            if byId[o.id] then mine = mine + 1 end
+            if byId[o.id] then
+                mine = mine + 1
+                teach[o.id] = true
+                spells[o.id] = { level = o.level and o.level > 0 and o.level or nil, cost = full and o.cost and o.cost > 0 and o.cost or nil }
+            end
             if o.level and o.level > top then top = o.level end
         end
     end
     if mine == 0 then ns.Prof.Record(npc, offers) return end -- a profession, another class, a weapon master ...
+    local v = ns.Visit(npc)
+    v.class, v.top, v.teach, v.spells = CLASS, top, teach, spells
+    DB.SeeTrainer(v)
+end
+
+-- who and where, for the shared memory of NexusDB
+function ns.Visit(npc)
     local map, x, y = ns.PlayerPos()
-    local t = WhereToTrainDB.trainers[npc] or {}
-    t.name, t.class, t.time = UnitName("npc") or t.name, CLASS, time()
-    t.side = UnitFactionGroup("player") == "Horde" and "H" or "A"
-    if map and x then t.map, t.x, t.y = map, math.floor(x * 10 + 0.5) / 10, math.floor(y * 10 + 0.5) / 10 end
-    t.top = math.max(top, t.top or 0)
-    WhereToTrainDB.trainers[npc] = t
-    -- from Honored on the trainer gives a discount: then the price is not the base price
-    local full = (UnitReaction("npc", "player") or 4) < 6
-    for _, f in ipairs(found) do
-        if byId[f[1]] then
-            local s = WhereToTrainDB.spells[f[1]] or {}
-            if f[2] and f[2] > 0 then s.level = f[2] end
-            if f[3] and f[3] > 0 and full then s.cost = f[3] end
-            WhereToTrainDB.spells[f[1]] = s
-        end
-    end
-    Build()
-    ns.Refresh()
+    return {
+        npc = npc, name = UnitName("npc"), side = UnitFactionGroup("player") == "Horde" and "H" or "A", time = time(),
+        map = x and map or nil, x = x and math.floor(x * 10 + 0.5) / 10, y = y and math.floor(y * 10 + 0.5) / 10,
+    }
 end
 
 ------------------------------------------------------------
@@ -464,9 +461,15 @@ ev:SetScript("OnEvent", function(_, event, a)
         if a ~= ADDON then return end
         ev:UnregisterEvent("ADDON_LOADED")
         InitDB()
+        if (DB.VERSION or 0) < 1 then ns.Print(TX("NexusDB is too old, please update it.", "NexusDB ist zu alt, bitte aktualisieren.")) end
+        TakeOver()
         Build()
-        ns.Prof.Init()
         ns.TrimQuests(list)
+        DB.OnChange(function()
+            Build()
+            ns.Prof.Rebuild()
+            ns.Refresh()
+        end)
         for _, e in ipairs({ "PLAYER_LEVEL_UP", "PLAYER_LEVEL_CHANGED", "SPELLS_CHANGED", "LEARNED_SPELL_IN_SKILL_LINE", "PLAYER_MONEY",
             "SPELL_DATA_LOAD_RESULT", "TRAINER_SHOW", "PLAYER_ENTERING_WORLD", "SKILL_LINES_CHANGED",
             "NEW_RECIPE_LEARNED", "TRADE_SKILL_LIST_UPDATE" }) do

@@ -1,5 +1,6 @@
 # Makes a release by itself when the version in WhereToTrain.toc changes on main.
 # Can also be started by hand: Actions > Release > Run workflow.
+# The zip also holds NexusDB, taken from its newest release.
 # The release text is the section "## Version x.y.z" in CHANGELOG.md.
 name: Release
 
@@ -35,7 +36,11 @@ jobs:
             on' > /tmp/notes.md
           grep -q '[^[:space:]]' /tmp/notes.md || { echo "CHANGELOG.md has no section for $version"; exit 1; }
           mkdir -p /tmp/build/WhereToTrain
-          cp -r *.lua WhereToTrain.toc README.md LICENSE LICENSE-WhatsTraining.txt /tmp/build/WhereToTrain/
-          (cd /tmp/build && zip -qr "/tmp/WhereToTrain-$version.zip" WhereToTrain)
+          cp -r *.lua WhereToTrain.toc README.md LICENSE /tmp/build/WhereToTrain/
+          # the database it needs goes into the same zip: the newest release of NexusDB
+          gh release download -R AndreasWagner-ux/NexusDB -p 'NexusDB-*.zip' -D /tmp/nexus
+          unzip -q /tmp/nexus/NexusDB-*.zip -d /tmp/build
+          test -f /tmp/build/NexusDB/NexusDB.toc
+          (cd /tmp/build && zip -qr "/tmp/WhereToTrain-$version.zip" .)
           gh release create "$tag" "/tmp/WhereToTrain-$version.zip" \
             --target "$GITHUB_SHA" --title "Where to Train? $version" --notes-file /tmp/notes.md --latest

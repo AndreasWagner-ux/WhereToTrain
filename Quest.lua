@@ -3,8 +3,16 @@
 
 local ADDON, ns = ...
 local TX, DE = ns.TX, ns.DE
+local DB = ns.DB
 local RACE = select(3, UnitRace("player"))
 local QL = C_QuestLog or {}
+
+-- the quests on the way to this character's spells; everything else counts as unknown
+local mine
+local function Quest(id)
+    if mine then return mine[id] end
+    return DB.Quest(id)
+end
 
 -- bit of a race in the race mask; Skyborne: 95 Alliance, 96 Horde
 local BIT = ({ [95] = 32, [96] = 33 })[RACE] or (RACE or 1) - 1
@@ -16,7 +24,7 @@ end
 local function Fit(ids)
     local out = {}
     for _, id in ipairs(ids or {}) do
-        local q = ns.Quests[id]
+        local q = Quest(id)
         if q and ForMyRace(q) then out[#out + 1] = id end
     end
     return #out > 0 and out or ids or {}
@@ -41,7 +49,7 @@ local function Chain(s)
     local out, seen = {}, {}
     local function Add(ids)
         for _, id in ipairs(Fit(ids)) do
-            local q = ns.Quests[id]
+            local q = Quest(id)
             if q and not seen[id] then
                 seen[id] = true
                 out[#out + 1] = id
@@ -54,32 +62,32 @@ local function Chain(s)
     return out
 end
 
--- keeps only the quests of this character in memory
 function ns.TrimQuests(spells)
     local keep = {}
+    mine = nil
     for _, s in ipairs(spells) do
         if s.quest then
-            for _, id in ipairs(Chain(s)) do keep[id] = ns.Quests[id] end
+            for _, id in ipairs(Chain(s)) do keep[id] = Quest(id) end
         end
     end
-    ns.Quests = keep
+    mine = keep
 end
 
 -- the quests you can take next
 local function Open(ids, out, seen)
     for _, id in ipairs(Fit(ids)) do
-        local q = ns.Quests[id]
+        local q = Quest(id)
         if q and not seen[id] and not Done(id) then
             seen[id] = true
             local wait = {}
             local one, has = not q.any, false
             for _, p in ipairs(q.any or {}) do
-                if ns.Quests[p] then has = true end
+                if Quest(p) then has = true end
                 if Done(p) then one = true end
             end
             if not one and has then for _, p in ipairs(q.any) do wait[#wait + 1] = p end end
             for _, p in ipairs(q.all or {}) do
-                if ns.Quests[p] and not Done(p) then wait[#wait + 1] = p end
+                if Quest(p) and not Done(p) then wait[#wait + 1] = p end
             end
             if #wait > 0 then Open(wait, out, seen) else out[#out + 1] = id end
         end
@@ -131,7 +139,7 @@ end
 function ns.Step(s)
     for _, id in ipairs(Chain(s)) do
         if On(id) then
-            local q = ns.Quests[id]
+            local q = Quest(id)
             local ready = Try(QL.IsComplete, id) == true or Try(QL.ReadyForTurnIn, id) == true
             local o = not ready and q.obj and Objective(id, q)
             if o then return { kind = "obj", quest = id, text = o.text, points = o.points } end
@@ -142,7 +150,7 @@ function ns.Step(s)
     for _, id in ipairs(Open(s.q, {}, {})) do
         first = first or id
         local from = #pts + 1
-        Points(ns.Quests[id].from, 1, pts)
+        Points(Quest(id).from, 1, pts)
         for i = from, #pts do pts[i].quest = id end
     end
     if first then return { kind = "from", quest = first, points = pts } end
@@ -177,7 +185,7 @@ function ns.StepText(s)
     return p and (text .. ", " .. ns.ZoneName(p.map)) or text
 end
 function ns.IsFirst(id)
-    local q = ns.Quests[id]
+    local q = Quest(id)
     return not (q.any or q.all)
 end
 

@@ -3,6 +3,7 @@
 
 local ADDON, ns = ...
 local TX, DE = ns.TX, ns.DE
+local DB = ns.DB
 
 local P = {}
 ns.Prof = P
@@ -21,39 +22,36 @@ local function Side() return UnitFactionGroup("player") == "Horde" and "H" or "A
 local function Pick() return WhereToTrainCharDB.pick end
 
 ------------------------------------------------------------
--- Data
+-- Data: loaded from NexusDB when the recipes are first needed
 ------------------------------------------------------------
-function P.Init()
-    WhereToTrainDB.recipes = WhereToTrainDB.recipes or {}           -- real skill, level and price, seen at trainers
-    WhereToTrainDB.profTrainers = WhereToTrainDB.profTrainers or {} -- place and recipes of the trainers you met
-    WhereToTrainCharDB.recipes = WhereToTrainCharDB.recipes or {}   -- learned, as the game told us
-    local team = Side() == "H" and 7 or 6
-    for _, p in ipairs(ns.Professions or {}) do
-        p.all = {}
-        for _, r in ipairs(p.ranks) do
-            local e = { id = r[1], skill = math.max(1, r[2]), cost = r[3], max = r[4], level = r[5], team = r[team], prof = p, rank = true }
-            p.all[#p.all + 1] = e
-            byId[e.id] = e
-        end
-        for _, r in ipairs(p.recipes) do
-            local e = { id = r[1], skill = r[2], cost = r[3], item = r[4] > 0 and r[4] or nil, team = r[team - 1], est = r[7], prof = p }
-            p.all[#p.all + 1] = e
-            byId[e.id] = e
-            if e.item then byItem[e.item] = e end
-        end
+local all
+local function Fill(p)
+    p.all = {}
+    local function Add(e)
+        e.prof = p
+        p.all[#p.all + 1] = e
+        byId[e.id] = e
+        if e.item then byItem[e.item] = e end
     end
-    P.Apply()
+    for _, e in ipairs(DB.ProfessionRanks(p.key)) do
+        e.rank, e.skill = true, math.max(1, e.skill)
+        Add(e)
+    end
+    for _, e in ipairs(DB.TrainerRecipes(p.key)) do Add(e) end
 end
-
--- what you saw at trainers wins over the data
-function P.Apply()
-    for id, s in pairs(WhereToTrainDB.recipes) do
-        local e = byId[id]
-        if e then
-            if s.skill and not e.rank then e.skill, e.est = s.skill, nil end
-            e.cost, e.level = s.cost or e.cost, s.level or e.level
-        end
+local function All()
+    if not all then
+        WhereToTrainCharDB.recipes = WhereToTrainCharDB.recipes or {} -- learned, as the game told us
+        all = DB.Professions()
+        for _, p in ipairs(all) do Fill(p) end
     end
+    return all
+end
+-- something new was seen at a trainer
+function P.Rebuild()
+    if not all then return end
+    wipe(byId); wipe(byItem)
+    for _, p in ipairs(all) do Fill(p) end
 end
 
 function P.Has(id) return byId[id] ~= nil end
@@ -64,12 +62,12 @@ function P.Wipe() wipe(known) end
 ------------------------------------------------------------
 local asked = {}
 function P.Mine()
-    local have = {}
+    local all, have = All(), {}
     if GetProfessions and GetProfessionInfo then
         for _, idx in pairs({ GetProfessions() }) do -- pairs: there may be gaps
             local ok, name, icon, rank, max, _, _, line = pcall(GetProfessionInfo, idx)
             if ok and name then
-                for _, p in ipairs(ns.Professions or {}) do
+                for _, p in ipairs(all) do
                     if line == p.line or (not line and (name == p.name or name == p.de)) then
                         have[p] = { p = p, name = name, icon = icon, rank = rank or 0, max = max or 0 }
                     end
@@ -79,7 +77,7 @@ function P.Mine()
     end
     local out = {}
     for _, second in ipairs({ false, true }) do
-        for _, p in ipairs(ns.Professions or {}) do
+        for _, p in ipairs(all) do
             if have[p] and (p.second or false) == second then
                 p.rank, p.max, p.icon, p.title = have[p].rank, have[p].max, have[p].icon, have[p].name
                 out[#out + 1] = p
@@ -201,34 +199,16 @@ end
 ------------------------------------------------------------
 -- Who teaches it?
 ------------------------------------------------------------
--- { { npc, sure }, ... }: the data, corrected by the trainers you met
+-- { { npc, sure }, ... }
 function P.Teachers(e)
-    if e.teachers then return e.teachers end
-    local out, have = {}, {}
-    local met, side = WhereToTrainDB.profTrainers, Side()
-    for _, n in ipairs((ns.ProfTeams or {})[e.team] or {}) do
-        local npc = math.abs(n)
-        have[npc] = true
-        local m = met[npc]
-        local sure = n > 0
-        -- you were there: he showed it, or he showed others of this profession but not this one
-        if m and m.teach then
-            if m.teach[e.id] then sure = true
-            elseif not e.rank and m.shown and m.shown[e.prof.key] then sure = false end
-        end
-        out[#out + 1] = { npc, sure }
-    end
-    for npc, m in pairs(met) do
-        if not have[npc] and m.side == side and m.map and m.x and m.teach and m.teach[e.id] then out[#out + 1] = { npc, true } end
-    end
-    e.teachers = out
-    return out
+    e.teachers = e.teachers or DB.Teachers(e.id)
+    return e.teachers
 end
 
 local function Place(npc, p)
-    local t, m = (ns.ProfTrainers or {})[npc], WhereToTrainDB.profTrainers[npc]
-    if m and m.map and m.x then return { npc = npc, map = m.map, x = m.x, y = m.y, name = m.name or (t and t[5]) or "?", prof = p, icon = p.icon } end
-    if t then return { npc = npc, map = t[1], x = t[2], y = t[3], name = t[5], prof = p, icon = p.icon } end
+    local t = DB.Trainer(npc)
+    if t then t.prof, t.icon = p, p.icon end
+    return t
 end
 
 -- the trainers of one recipe, nearest first: { place, distance, sure }
@@ -311,7 +291,6 @@ end
 -- A visit at a profession trainer: place, recipes, skills, prices (list from ns.ReadTrainer)
 ------------------------------------------------------------
 function P.Record(npc, list)
-    local teach, n = {}, 0
     local names = {}
     for _, p in ipairs(P.Mine()) do
         for _, e in ipairs(p.all) do
@@ -320,38 +299,29 @@ function P.Record(npc, list)
         end
     end
     local full = (UnitReaction("npc", "player") or 4) < 6 -- from Honored on there is a discount
+    local v, n = ns.Visit(npc), 0
+    v.teach, v.shown, v.spells = {}, {}, {}
     for _, f in ipairs(list) do
         -- by number first (a recipe shows its spell or the item it makes), by name only if that fails
         local e
         if f.isItem then e = byItem[f.id] else e = f.id and byId[f.id] end
         e = e or names[f.name]
         if e then
-            teach[e.id] = true
             n = n + 1
-            local s = WhereToTrainDB.recipes[e.id] or {}
-            if f.skill and f.skill > 0 then s.skill = f.skill end
-            if f.level and f.level > 0 then s.level = f.level end
-            if f.cost and f.cost > 0 and full then s.cost = f.cost end
-            WhereToTrainDB.recipes[e.id] = s
+            v.teach[e.id] = true
+            if not e.rank then v.shown[e.prof.key] = true end
+            v.spells[e.id] = {
+                skill = not e.rank and f.skill and f.skill > 0 and f.skill or nil,
+                level = f.level and f.level > 0 and f.level or nil,
+                cost = full and f.cost and f.cost > 0 and f.cost or nil,
+            }
             if f.kind == "used" and not e.rank then WhereToTrainCharDB.recipes[e.id] = true end
         end
     end
-    if n == 0 then return end
-    local t = WhereToTrainDB.profTrainers[npc] or {}
-    local map, x, y = ns.PlayerPos()
-    t.name, t.side, t.time = UnitName("npc") or t.name, Side(), time()
-    if map and x then t.map, t.x, t.y = map, math.floor(x * 10 + 0.5) / 10, math.floor(y * 10 + 0.5) / 10 end
-    t.teach, t.shown = t.teach or {}, t.shown or {}
-    for id in pairs(teach) do
-        t.teach[id] = true
-        if not byId[id].rank then t.shown[byId[id].prof.key] = true end
-    end
-    WhereToTrainDB.profTrainers[npc] = t
-    for _, e in pairs(byId) do e.teachers = nil end
-    P.Apply()
-    ns.Refresh()
+    if n > 0 then DB.SeeTrainer(v) end
 end
 
 function P.Learned(id)
+    All()
     if id and byId[id] and not byId[id].rank then WhereToTrainCharDB.recipes[id] = true end
 end
