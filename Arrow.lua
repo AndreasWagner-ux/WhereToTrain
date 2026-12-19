@@ -171,15 +171,15 @@ local function Make()
     frame:Hide()
 end
 
--- p = { map, x, y, name }, trainer = true when it leads to a class trainer,
+-- p = { map, x, y, name }, trainer = true when it leads to a trainer (p.prof, p.icon: a profession trainer),
 -- toLearn = true when spells are planned: then the arrow goes away once they are learned
 -- quest = { kind, tooEarly, spell } when it follows a quest
 function A.Set(p, trainer, toLearn, quest)
     if not p then return end
     if not frame then Make() end
     local cont, wx, wy = ns.World(p.map, p.x, p.y)
-    target = { map = p.map, name = p.name or "?", cont = cont, wx = wx, wy = wy, trainer = trainer, npc = p.npc, toLearn = toLearn, quest = quest }
-    icon:SetTexture(trainer and "Interface\\Icons\\INV_Misc_Book_09" or quest and ns.SpellIcon(quest.spell) or "Interface\\Icons\\INV_Misc_Note_01")
+    target = { map = p.map, name = p.name or "?", cont = cont, wx = wx, wy = wy, trainer = trainer, npc = p.npc, toLearn = toLearn, quest = quest, prof = p.prof }
+    icon:SetTexture(trainer and p.icon or trainer and "Interface\\Icons\\INV_Misc_Book_09" or quest and ns.SpellIcon(quest.spell) or "Interface\\Icons\\INV_Misc_Note_01")
     name:SetText(target.name)
     offCourse, lastPos = false, nil
     Place()
@@ -198,4 +198,5 @@ function A.Talked(npc)
     end
 end
 function A.IsTrainer() return target ~= nil and target.trainer == true end
+function A.Prof() return target and target.prof end
 function A.ToLearn() return target ~= nil and target.toLearn == true end

@@ -369,11 +369,8 @@ local function TrainerNpc()
     return guid and tonumber(guid:match("^%a+%-%d+%-%d+%-%d+%-%d+%-(%d+)%-"))
 end
 
-local function Record()
-    if not (GetNumTrainerServices and GetTrainerServiceInfo and C_TooltipInfo and C_TooltipInfo.GetTrainerService) then return end
-    if IsTradeskillTrainer and IsTradeskillTrainer() then return end
-    local npc = TrainerNpc()
-    if not npc then return end
+-- everything the trainer offers: { name, kind, id, isItem, level, cost, skill }
+local function ReadTrainer()
     -- the window hides what you cannot learn yet: show everything for a moment, then put it back
     local off = {}
     if GetTrainerServiceTypeFilter and SetTrainerServiceTypeFilter then
@@ -385,22 +382,40 @@ local function Record()
             end
         end
     end
-    local found, mine, top = {}, 0, 0
+    local out = {}
     for i = 1, GetNumTrainerServices() or 0 do
-        local name, kind = GetTrainerServiceInfo(i)
+        local name, kind, third = GetTrainerServiceInfo(i)
+        -- some clients say the rank first and the kind after it
+        if third == "available" or third == "unavailable" or third == "used" or third == "header" then kind = third end
         local ok, data = pcall(C_TooltipInfo.GetTrainerService, i)
-        local id = name and kind ~= "header" and ok and data and data.id
-        if id then
+        if name and kind ~= "header" then
+            data = ok and data or {}
             local _, level = pcall(GetTrainerServiceLevelReq, i)
             local _, cost = pcall(GetTrainerServiceCost, i)
-            level, cost = tonumber(level), tonumber(cost)
-            found[#found + 1] = { id, level, cost }
-            if byId[id] then mine = mine + 1 end
-            if level and level > top then top = level end
+            local _, _, skill = pcall(GetTrainerServiceSkillReq or function() end, i)
+            out[#out + 1] = { name = name, kind = kind, id = data.id, level = tonumber(level), cost = tonumber(cost), skill = tonumber(skill),
+                isItem = data.type ~= nil and Enum and Enum.TooltipDataType and data.type == Enum.TooltipDataType.Item }
         end
     end
     for _, kind in ipairs(off) do pcall(SetTrainerServiceTypeFilter, kind, false) end
-    if mine == 0 then return end -- another class, a weapon master, a pet trainer ...
+    return out
+end
+
+local function Record()
+    if not (GetNumTrainerServices and GetTrainerServiceInfo and C_TooltipInfo and C_TooltipInfo.GetTrainerService) then return end
+    local npc = TrainerNpc()
+    if not npc then return end
+    local offers = ReadTrainer()
+    if IsTradeskillTrainer and IsTradeskillTrainer() then ns.Prof.Record(npc, offers) return end
+    local found, mine, top = {}, 0, 0
+    for _, o in ipairs(offers) do
+        if o.id then
+            found[#found + 1] = { o.id, o.level, o.cost }
+            if byId[o.id] then mine = mine + 1 end
+            if o.level and o.level > top then top = o.level end
+        end
+    end
+    if mine == 0 then ns.Prof.Record(npc, offers) return end -- a profession, another class, a weapon master ...
     local map, x, y = ns.PlayerPos()
     local t = WhereToTrainDB.trainers[npc] or {}
     t.name, t.class, t.time = UnitName("npc") or t.name, CLASS, time()
@@ -432,9 +447,11 @@ function ns.Refresh()
     C_Timer.After(0.05, function()
         queued = false
         wipe(knownCache)
+        ns.Prof.Wipe()
         if ns.List then ns.List.Update() end
         -- everything learned: the arrow to the trainer is done
-        local learned = ns.Arrow.ToLearn() and ns.Sum() == 0
+        local prof = ns.Arrow.Prof()
+        local learned = ns.Arrow.ToLearn() and (prof and ns.Prof.Sum(prof) or ns.Sum()) == 0
         if learned then ns.Arrow.Clear() end
         ns.Follow.Check(learned)
     end)
@@ -448,9 +465,11 @@ ev:SetScript("OnEvent", function(_, event, a)
         ev:UnregisterEvent("ADDON_LOADED")
         InitDB()
         Build()
+        ns.Prof.Init()
         ns.TrimQuests(list)
         for _, e in ipairs({ "PLAYER_LEVEL_UP", "PLAYER_LEVEL_CHANGED", "SPELLS_CHANGED", "LEARNED_SPELL_IN_SKILL_LINE", "PLAYER_MONEY",
-            "SPELL_DATA_LOAD_RESULT", "TRAINER_SHOW", "PLAYER_ENTERING_WORLD", "SKILL_LINES_CHANGED" }) do
+            "SPELL_DATA_LOAD_RESULT", "TRAINER_SHOW", "PLAYER_ENTERING_WORLD", "SKILL_LINES_CHANGED",
+            "NEW_RECIPE_LEARNED", "TRADE_SKILL_LIST_UPDATE" }) do
             pcall(ev.RegisterEvent, ev, e)
         end
         if C_Spell and C_Spell.RequestLoadSpellData then
@@ -464,13 +483,14 @@ ev:SetScript("OnEvent", function(_, event, a)
             if not ok then ns.Print("trainer: " .. tostring(err)) end
         end)
     elseif event == "SPELL_DATA_LOAD_RESULT" then
-        if byId[a] then ns.Refresh() end
+        if byId[a] or ns.Prof.Has(a) then ns.Refresh() end
     else
         -- UnitLevel still says the old level for a moment
         if event == "PLAYER_LEVEL_UP" then
             ns.newLevel = a
             C_Timer.After(2, function() ns.newLevel = nil; ns.Refresh() end)
         end
+        if event == "NEW_RECIPE_LEARNED" then ns.Prof.Learned(a) end
         ns.Refresh()
     end
 end)

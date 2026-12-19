@@ -15,6 +15,8 @@ ns.List = M
 
 local f, slider, rows
 local lines, offset = {}, 0
+local prof = false -- false = the spells of your class, true = the recipes of your professions
+local GREEN, GOLD, GREY = { 0.37, 0.88, 0.42 }, { 1, 0.82, 0 }, { 0.56, 0.6, 0.65 }
 
 local function FlatButton(parent, text, w, h)
     local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
@@ -42,8 +44,64 @@ end
 ------------------------------------------------------------
 -- Lines
 ------------------------------------------------------------
+-- colour of the bar behind each profession
+local BAR = {
+    alchemy = { 0.20, 0.52, 0.30 }, blacksmithing = { 0.46, 0.46, 0.52 }, enchanting = { 0.50, 0.30, 0.66 },
+    engineering = { 0.66, 0.46, 0.16 }, leatherworking = { 0.56, 0.36, 0.20 }, tailoring = { 0.28, 0.40, 0.70 },
+    mining = { 0.62, 0.38, 0.24 }, herbalism = { 0.34, 0.56, 0.18 }, skinning = { 0.60, 0.46, 0.30 },
+    cooking = { 0.70, 0.36, 0.14 }, firstaid = { 0.68, 0.22, 0.22 }, fishing = { 0.14, 0.50, 0.60 },
+}
+-- the recipes: profession, its trainer, then by skill like the spells by level
+local function TrainerLine(l)
+    local pl, d, n, of, rank = ns.Prof.Trainer(l.teacher)
+    l.place, l.n, l.of, l.rank = pl, n, of, rank
+    l.far = pl and ns.DistText(d) or ""
+end
+local function BuildProf()
+    local P = ns.Prof
+    local mine = P.Mine()
+    if #mine == 0 then
+        lines[1] = { text = TX("This character has not learned a profession yet.", "Dieser Charakter hat noch keinen Beruf gelernt.") }
+        return
+    end
+    WhereToTrainCharDB.closed = WhereToTrainCharDB.closed or {}
+    for _, p in ipairs(mine) do
+        local head = { prof = p, now = 0, closed = WhereToTrainCharDB.closed[p.key] }
+        if #lines > 0 then lines[#lines + 1] = { gap = true } end -- some air between two professions
+        lines[#lines + 1] = head
+        lines[#lines + 1] = { teacher = p }
+        TrainerLine(lines[#lines])
+        for _, g in ipairs(P.Groups(p)) do
+            local block, now, open = {}, false, false
+            for _, e in ipairs(g.list) do
+                local st = P.State(e)
+                if st ~= "known" then open = true end
+                if st == "now" then now = true; head.now = head.now + 1 end
+                if not (ns.S().hideKnown and st == "known") then block[#block + 1] = { recipe = e, state = st } end
+            end
+            if #block > 0 and not head.closed then
+                local h = { level = g.skill, skill = true }
+                if not open then
+                    h.note, h.c = TX("learned", "gelernt"), GREY
+                elseif g.skill > p.rank then
+                    local n = g.skill - p.rank
+                    h.note = n == 1 and TX("1 more skill point", "noch 1 Skillpunkt") or TX(n .. " more skill points", "noch " .. n .. " Skillpunkte")
+                    h.c = ACCENT
+                elseif now then
+                    h.note, h.c = TX("available now", "jetzt lernbar"), GREEN
+                else
+                    h.note, h.c = TX("open", "offen"), GOLD
+                end
+                lines[#lines + 1] = h
+                for _, l in ipairs(block) do lines[#lines + 1] = l end
+            end
+        end
+    end
+end
+
 local function BuildLines()
     wipe(lines)
+    if prof then BuildProf() return end
     local level = ns.Level()
     for _, g in ipairs(ns.Groups()) do
         local block, now, open = {}, false, false
@@ -81,6 +139,7 @@ end
 
 -- first line of your level, or the first open level below it
 local function CurrentLine()
+    if prof then return 1 end
     local level, best = ns.Level(), 1
     for i, l in ipairs(lines) do
         if l.level then
@@ -95,11 +154,63 @@ end
 ------------------------------------------------------------
 -- Rows
 ------------------------------------------------------------
+function M.ProfTip(row, l)
+    local P = ns.Prof
+    GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+    if l.prof then
+        GameTooltip:AddLine(l.prof.title, 1, 1, 1)
+        GameTooltip:AddLine(l.closed and TX("Click: open", "Klick: aufklappen") or TX("Click: close", "Klick: zuklappen"), 0.5, 0.75, 1)
+    elseif l.teacher then
+        if not l.place then return end
+        GameTooltip:AddLine(l.place.name, 1, 1, 1)
+        GameTooltip:AddLine(ns.ZoneName(l.place.map) .. (l.far ~= "" and (", " .. l.far) or ""), 1, 0.82, 0)
+        if l.rank then
+            GameTooltip:AddLine(TX("Teaches the next rank: ", "Lehrt den nächsten Rang: ") .. P.Name(l.rank), 0.85, 0.85, 0.85, true)
+        elseif l.of > 1 then
+            GameTooltip:AddLine(TX("Teaches " .. l.n .. " of the " .. l.of .. " recipes you need next.", "Lehrt " .. l.n .. " von " .. l.of .. " Rezepten, die als Nächstes dran sind."), 0.85, 0.85, 0.85, true)
+        end
+        GameTooltip:AddLine(TX("Click: direction arrow to this trainer.", "Klick: Richtungspfeil zu diesem Lehrer."), 0.5, 0.75, 1, true)
+    else
+        local e = l.recipe
+        local ok = e.item and not e.rank and pcall(GameTooltip.SetItemByID, GameTooltip, e.item)
+        if e.rank then GameTooltip:AddLine(e.prof.title .. ": " .. P.Name(e), 1, 1, 1)
+        elseif not ok then GameTooltip:SetSpellByID(e.id) end
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine("Where to Train?", ACCENT[1], ACCENT[2], ACCENT[3])
+        if e.skill > 1 then
+            GameTooltip:AddDoubleLine(TX("Learn at skill", "Lernbar ab Skill"), (e.est and "~" or "") .. e.skill, 1, 0.82, 0, 1, 1, 1)
+        end
+        if (e.level or 0) > 1 then
+            local low = e.level > ns.Level()
+            GameTooltip:AddDoubleLine(TX("Character level", "Stufe des Charakters"), tostring(e.level), 1, 0.82, 0, 1, low and 0.4 or 1, low and 0.4 or 1)
+        end
+        local places = P.Places(e)
+        for i = 1, math.min(3, #places) do
+            local pl, d, sure = places[i][1], places[i][2], places[i][3]
+            local far = ns.DistText(d)
+            GameTooltip:AddDoubleLine(i == 1 and TX("Trainers", "Lehrer") or " ", pl.name .. ", " .. ns.ZoneName(pl.map) .. (far and (", " .. far) or "")
+                .. (sure and "" or TX(" (not confirmed)", " (nicht bestätigt)")), 1, 0.82, 0, 1, 1, 1)
+        end
+        if #places == 0 then
+            if l.state ~= "known" then GameTooltip:AddLine(P.Other(e), 0.7, 0.7, 0.7) end
+        else
+            if l.state ~= "known" then GameTooltip:AddLine(TX("Click: plan it or not.", "Klick: vormerken oder nicht."), 0.5, 0.75, 1) end
+            GameTooltip:AddLine(TX("Right-click: direction arrow to the nearest trainer.", "Rechtsklick: Richtungspfeil zum nächsten Lehrer."), 0.5, 0.75, 1, true)
+        end
+    end
+    GameTooltip:Show()
+end
+
 local function MakeRow(i)
     local r = CreateFrame("Button", nil, f)
     r:SetHeight(ROW_H)
     r:SetPoint("TOPLEFT", 8, -TOP - (i - 1) * ROW_H)
     r:SetPoint("RIGHT", -20, 0)
+    -- profession: a bar, filled as far as your skill goes
+    r.bar = r:CreateTexture(nil, "BACKGROUND", nil, 1)
+    r.bar:SetPoint("TOPLEFT", 0, -1); r.bar:SetPoint("BOTTOMRIGHT", 0, 1)
+    r.fill = r:CreateTexture(nil, "BACKGROUND", nil, 2)
+    r.fill:SetPoint("TOPLEFT", r.bar); r.fill:SetPoint("BOTTOMLEFT", r.bar)
     r.hl = r:CreateTexture(nil, "HIGHLIGHT")
     r.hl:SetAllPoints()
     r.hl:SetColorTexture(1, 1, 1, 0.06)
@@ -127,9 +238,27 @@ local function MakeRow(i)
     r.left = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     r.left:SetJustifyH("LEFT")
     r.left:SetWordWrap(false)
-    r:SetScript("OnClick", function(self)
+    r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    r:SetScript("OnClick", function(self, button)
         local l = self.line
         if not l then return end
+        if l.prof then
+            WhereToTrainCharDB.closed[l.prof.key] = not l.closed or nil
+            M.Update()
+            return
+        elseif l.teacher then
+            if l.place then ns.Arrow.Set(l.place, true, ns.Prof.Sum(l.teacher) > 0) end
+            return
+        elseif l.recipe then
+            if button == "RightButton" then
+                local t = ns.Prof.Places(l.recipe)[1]
+                if t then ns.Arrow.Set(t[1], true, false) end
+            else
+                ns.Prof.Toggle(l.recipe)
+            end
+            return
+        end
+        if button == "RightButton" then return end
         if l.quest then
             ns.Follow.Start(l.quest)
         elseif l.spell then
@@ -138,7 +267,8 @@ local function MakeRow(i)
     end)
     r:SetScript("OnEnter", function(self)
         local l = self.line
-        if not l or l.level then return end
+        if not l or l.level or l.text or l.gap then return end
+        if l.prof or l.teacher or l.recipe then M.ProfTip(self, l) return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         if l.quest then
             GameTooltip:AddLine(ns.SpellName(l.quest.id) or "?", 1, 1, 1)
@@ -158,10 +288,65 @@ local function MakeRow(i)
     return r
 end
 
+-- rows of the recipe list
+local function FillProf(r, l)
+    local e = l.recipe
+    local known = l.state == "known"
+    local box = e ~= nil and l.state ~= "none"
+    local on = box and (known or ns.Prof.Wanted(e))
+    r.box:SetShown(box); r.hole:SetShown(box); r.bang:Hide()
+    r.check:SetShown(on)
+    r.check:SetDesaturated(known)
+    r.icon:SetShown(e ~= nil or l.prof ~= nil)
+    r.icon:SetDesaturated(known)
+    r.hl:SetAlpha(l.gap and 0 or 1)
+    r.left:ClearAllPoints()
+    r.left:SetPoint("RIGHT", r.right, "LEFT", -6, 0)
+    r.left:SetPoint("LEFT", (e or l.prof) and 50 or l.teacher and 26 or 4, 0)
+    if l.gap then
+        r.left:SetText(""); r.right:SetText("")
+    elseif l.text then
+        r.left:SetText(l.text); r.left:SetTextColor(1, 1, 1); r.right:SetText("")
+    elseif l.prof then
+        local p = l.prof
+        r.icon:SetTexture(p.icon or "Interface\\Icons\\INV_Misc_Book_09")
+        local c = BAR[p.key] or ACCENT
+        local part = p.max > 0 and math.min(1, p.rank / p.max) or 0
+        r.bar:SetColorTexture(c[1] * 0.35, c[2] * 0.35, c[3] * 0.35, 1)
+        r.bar:Show()
+        r.fill:SetColorTexture(c[1], c[2], c[3], 1)
+        r.fill:SetWidth(math.max(1, (W - 28) * part))
+        r.fill:SetShown(part > 0)
+        r.left:SetText((l.closed and "+ " or "- ") .. p.title)
+        r.left:SetTextColor(1, 1, 1)
+        r.right:SetText((l.now > 0 and ("|cff8cff8c" .. l.now .. TX(" available", " lernbar") .. "|r     ") or "") .. p.rank .. " / " .. p.max)
+        r.right:SetTextColor(1, 1, 1)
+    elseif l.teacher then
+        local pl = l.place
+        r.left:SetText(pl and (TX("Trainer: ", "Lehrer: ") .. pl.name .. ", " .. ns.ZoneName(pl.map)) or TX("No trainer known", "Kein Lehrer bekannt"))
+        r.left:SetTextColor(unpack(pl and GOLD or GREY))
+        r.right:SetText(l.far or "")
+        r.right:SetTextColor(0.64, 0.68, 0.73)
+    else
+        local c = known and 0.56 or (l.state == "none" or l.state == "level") and 0.7 or 1
+        r.icon:SetTexture(ns.Prof.Icon(e))
+        r.left:SetText(ns.Prof.Name(e))
+        r.left:SetTextColor(c, c, c)
+        r.right:SetTextColor(c, c, c)
+        if known then r.right:SetText("")
+        elseif l.state == "none" then r.right:SetText(ns.Prof.Other(e))
+        elseif l.state == "level" then r.right:SetText(TX("from level ", "ab Stufe ") .. e.level)
+        else r.right:SetText(e.cost > 0 and ns.Money(e.cost) or "") end
+        if known then r.box:SetColorTexture(0.36, 0.4, 0.45, 1) else r.box:SetColorTexture(ACCENT[1], ACCENT[2], ACCENT[3], on and 1 or 0.6) end
+    end
+end
+
 local function Fill(r, l)
     r.line = l
     if not l then r:Hide() return end
     r:Show()
+    r.bar:Hide(); r.fill:Hide(); r.hl:SetAlpha(1)
+    if l.prof or l.teacher or l.recipe or l.text or l.gap then FillProf(r, l) return end
     local spell = l.spell
     -- a learned quest spell gets the same grey tick as every learned spell
     local box = spell ~= nil and (l.state == "known" or not spell.quest) and l.state ~= "talent"
@@ -188,7 +373,7 @@ local function Fill(r, l)
     end
     if l.level then
         r.left:SetPoint("LEFT", 4, 0)
-        r.left:SetText(TX("Level ", "Stufe ") .. l.level)
+        r.left:SetText((l.skill and "Skill " or TX("Level ", "Stufe ")) .. l.level)
         r.right:SetText(l.note)
         r.left:SetTextColor(unpack(l.c))
         r.right:SetTextColor(unpack(l.c))
@@ -243,13 +428,14 @@ local function Draw()
 end
 
 local function UpdateTrainer()
-    local t, d = ns.NearestTrainer()
+    local t, d
+    if prof then t, d = ns.Prof.NearestTrainer() else t, d = ns.NearestTrainer() end
     f.trainer = t
     if not t then
         f.tName:SetText(TX("No trainer known", "Kein Lehrer bekannt"))
         f.tZone:SetText("")
     else
-        f.tName:SetText(t.name)
+        f.tName:SetText(t.name .. (prof and ("  |cffffd100" .. t.prof.title .. "|r") or ""))
         local far = ns.DistText(d)
         f.tZone:SetText(ns.ZoneName(t.map) .. (far and (", " .. far) or ""))
     end
@@ -261,9 +447,13 @@ function M.Update()
     local c = RAID_CLASS_COLORS and RAID_CLASS_COLORS[token]
     f.who:SetText((c and c.WrapTextInColorCode and c:WrapTextInColorCode(UnitName("player")) or UnitName("player"))
         .. "  |cffa3adba" .. cls .. ", " .. TX("level ", "Stufe ") .. ns.Level() .. "|r")
-    f.known.text:SetText(ns.S().hideKnown and TX("Show all spells", "Alle Zauber anzeigen") or TX("Hide learned spells", "Gelernte Zauber ausblenden"))
-    local _, cost = ns.Sum()
-    local text, pay = ns.Summary()
+    f.mode.text:SetText(prof and TX("Class spells", "Klassenzauber") or TX("Profession recipes", "Berufsrezepte"))
+    f.small:SetText(prof and TX("Nearest trainer for your professions", "Nächster Lehrer für deine Berufe") or TX("Nearest trainer for your level", "Nächster Lehrer für deine Stufe"))
+    f.known.text:SetText(prof and (ns.S().hideKnown and TX("Show all recipes", "Alle Rezepte anzeigen") or TX("Hide learned recipes", "Gelernte Rezepte ausblenden"))
+        or ns.S().hideKnown and TX("Show all spells", "Alle Zauber anzeigen") or TX("Hide learned spells", "Gelernte Zauber ausblenden"))
+    local from = prof and ns.Prof or ns
+    local _, cost = from.Sum()
+    local text, pay = from.Summary()
     f.sum:SetText(text)
     f.gold:SetShown(pay)
     local have = GetMoney() or 0
@@ -306,6 +496,21 @@ local function Make()
     title:SetPoint("TOPLEFT", 12, -8)
     title:SetTextColor(unpack(ACCENT))
     title:SetText("Where to Train?")
+    f.mode = FlatButton(f, "", 130, 20)
+    f.mode:SetPoint("TOPRIGHT", -30, -4)
+    f.mode.text:SetTextColor(1, 0.82, 0)
+    f.mode:SetScript("OnClick", function() M.Mode(not prof) end)
+    f.mode:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        if prof then
+            GameTooltip:AddLine(TX("Back to the spells of your class.", "Zurück zu den Zaubern deiner Klasse."), 1, 1, 1)
+        else
+            GameTooltip:AddLine(TX("What your professions can learn from a trainer.", "Was deine Berufe beim Lehrer lernen können."), 1, 1, 1)
+        end
+        GameTooltip:AddLine(TX("Recipe data: ForeverDB.net (https://foreverdb.net)", "Rezeptdaten: ForeverDB.net (https://foreverdb.net)"), 0.6, 0.6, 0.6)
+        GameTooltip:Show()
+    end)
+    f.mode:HookScript("OnLeave", function() GameTooltip:Hide() end)
     local x = CreateFrame("Button", nil, f)
     x:SetSize(22, 22)
     x:SetPoint("TOPRIGHT", -3, -3)
@@ -331,7 +536,7 @@ local function Make()
     Band(-66, 50)
     local small = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     small:SetPoint("TOPLEFT", 12, -71)
-    small:SetText(TX("Nearest trainer for your level", "Nächster Lehrer für deine Stufe"))
+    f.small = small
     f.tName = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     f.tName:SetPoint("TOPLEFT", 12, -84)
     f.tName:SetTextColor(1, 1, 1)
@@ -344,7 +549,11 @@ local function Make()
     go:SetScript("OnClick", function()
         -- always, also with nothing to learn: you may just want to know where the trainer is
         UpdateTrainer()
-        ns.Arrow.Set(f.trainer, true, ns.Sum() > 0)
+        if prof then
+            if f.trainer then ns.Arrow.Set(f.trainer, true, ns.Prof.Sum(f.trainer.prof) > 0) end
+        else
+            ns.Arrow.Set(f.trainer, true, ns.Sum() > 0)
+        end
     end)
 
     rows = {}
@@ -385,12 +594,24 @@ local function Make()
         if acc < 1 then return end
         acc = 0
         UpdateTrainer()
+        if prof then
+            for _, l in ipairs(lines) do if l.teacher then TrainerLine(l) end end
+            Draw()
+        end
     end)
 end
 
 function M.Jump()
     offset = CurrentLine() - 1
     Draw()
+end
+
+-- recipes of your professions or spells of your class
+function M.Mode(on)
+    prof = on
+    GameTooltip:Hide()
+    M.Update()
+    M.Jump()
 end
 
 function M.Toggle()
@@ -467,6 +688,9 @@ SlashCmdList.WHERETOTRAIN = function(msg)
     if msg == "m" or msg == "yd" then
         ns.S().units = msg
         M.Update()
+    elseif msg == "berufe" or msg == "prof" then
+        if not (f and f:IsShown()) then M.Toggle() end
+        M.Mode(true)
     else
         M.Toggle()
     end

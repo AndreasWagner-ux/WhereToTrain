@@ -3,7 +3,7 @@
 ## Notes: What your class can learn, what it costs and the way to the nearest class trainer.
 ## Notes-deDE: Was deine Klasse lernen kann, was es kostet und der Weg zum nächsten Klassenlehrer.
 ## Author: Andreaswagner-ux
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: WhereToTrainDB
 ## SavedVariablesPerCharacter: WhereToTrainCharDB
 ## X-License: GPL-3.0-or-later
@@ -12,7 +12,9 @@
 ClassTrainers.lua
 Spells.lua
 Quests.lua
+Recipes.lua
 Core.lua
 Quest.lua
+Prof.lua
 Arrow.lua
 List.lua
