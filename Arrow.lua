@@ -154,10 +154,20 @@ local function Make()
     frame:SetScript("OnEnter", function(self)
         if not target then return end
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        local q = target.quest
+        if q then
+            -- say what this is: nobody expects a quest arrow from a trainer addon (20 Dec 2026, Andreas)
+            local title = ns.QuestName(q.id)
+            GameTooltip:AddLine(title and TX("Class quest: ", "Klassenquest: ") .. title or TX("Class quest", "Klassenquest"), 1, 0.82, 0, true)
+            local spell = ns.SpellName(q.spell)
+            if spell then GameTooltip:AddLine(TX("At the end you learn: ", "Am Ende lernst du: ") .. spell, 0.4, 0.85, 0.4, true) end
+            GameTooltip:AddLine(" ")
+        end
         GameTooltip:AddLine(target.name, 1, 1, 1)
         GameTooltip:AddLine(ns.ZoneName(target.map), 1, 0.82, 0)
         GameTooltip:AddLine(TX("Right-click: remove.", "Rechtsklick: entfernen."), 0.5, 0.75, 1)
         GameTooltip:AddLine(TX("Shift + drag: move.", "Umschalt + Ziehen: verschieben."), 0.5, 0.75, 1)
+        GameTooltip:AddLine("Where to Train?", 0.5, 0.5, 0.5)
         GameTooltip:Show()
     end)
     frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -173,7 +183,7 @@ end
 
 -- p = { map, x, y, name }, trainer = true when it leads to a trainer (p.prof, p.icon: a profession trainer),
 -- toLearn = true when spells are planned: then the arrow goes away once they are learned
--- quest = { kind, tooEarly, spell } when it follows a quest
+-- quest = { id, kind, tooEarly, spell } when it follows a quest
 function A.Set(p, trainer, toLearn, quest)
     if not p then return end
     if not frame then Make() end

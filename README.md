@@ -6,7 +6,7 @@ Shows what your class and your professions can learn, what it costs and where th
 - **Profession recipes** (button in the title bar): what your professions can still learn from a trainer, by skill, with prices and the nearest suitable trainer.
 - **Skill bar** below the zone name at the minimap: the icons of your professions with your skill. It can also be moved freely or switched off.
 - **Direction arrow** to the nearest class or profession trainer.
-- **Spells from quests:** who gives the quest and, once you have it, where the next step is.
+- **Spells from quests:** who gives the quest and, once you have it, where the next step is. An arrow leads you there as soon as you take the quest.
 - Every visit to a trainer keeps places, levels and prices right.
 
 Needs [NexusDB](https://github.com/AndreasWagner-ux/NexusDB), the shared database. It is already in the zip.

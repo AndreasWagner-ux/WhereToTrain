@@ -37,6 +37,12 @@ local function Try(f, ...)
     local ok, v = pcall(f, ...)
     if ok then return v end
 end
+-- name of a quest in the client language; nil = the game does not know it yet (it is asked for)
+function ns.QuestName(id)
+    local n = id and Try(QL.GetTitleForQuestID, id)
+    if type(n) == "string" and n ~= "" then return n end
+    if id then Try(QL.RequestLoadQuestByID, id) end
+end
 local function On(id) return not turned[id] and Try(QL.IsOnQuest, id) == true end
 local function Done(id) return turned[id] or Try(QL.IsQuestFlaggedCompleted, id) == true end
 
@@ -222,7 +228,7 @@ function F.Check(again)
     last = { key = key, kind = step.kind, quest = step.quest }
     if not p then ns.Arrow.Clear() return end -- the game's text in the list has to do
     ns.Arrow.Set({ map = p.map, x = p.x, y = p.y, npc = p.npc, name = step.kind == "obj" and step.text or p.name }, false, false,
-        { kind = step.kind, tooEarly = s.level > ns.Level(), spell = id })
+        { id = step.quest, kind = step.kind, tooEarly = s.level > ns.Level(), spell = id })
 end
 
 function F.Start(s)

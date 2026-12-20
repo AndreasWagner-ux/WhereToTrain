@@ -1,5 +1,17 @@
 # Changelog
 
+## Version 0.1.5
+
+No new files: a /reload is enough. If the version number still shows 0.1.4, restart the game once.
+
+### English
+
+- New: when the direction arrow follows a class quest, its tooltip says so: the name of the quest, the spell you learn at the end, and that the arrow belongs to Where to Train?.
+
+### Deutsch
+
+- Neu: Folgt der Richtungspfeil einer Klassenquest, sagt sein Tooltip das jetzt: der Name der Quest, der Zauber, den du am Ende lernst, und dass der Pfeil zu Where to Train? gehört.
+
 ## Version 0.1.4
 
 No new files: a /reload is enough. If the version number still shows 0.1.3, restart the game once.
