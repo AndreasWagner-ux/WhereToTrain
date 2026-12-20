@@ -1,5 +1,17 @@
 # Changelog
 
+## Version 0.1.4
+
+No new files: a /reload is enough. If the version number still shows 0.1.3, restart the game once.
+
+### English
+
+- Changed: the switch for metres or yards in the setup has a clearer text, the same as in Fieldkit, and the setup is a little wider.
+
+### Deutsch
+
+- Geändert: Der Schalter für Meter oder Yards im Setup hat einen klareren Text, denselben wie in Fieldkit, und das Setup ist etwas breiter.
+
 ## Version 0.1.3
 
 Copy all folders from the zip (`WhereToTrain`, `NexusDB`, `NexusDB_Classes`, `NexusDB_Professions`, `NexusDB_Vendors`) and restart the game once, a /reload is not enough.

@@ -7,7 +7,7 @@ local TX = ns.TX
 local BG, BORDER, ACCENT = { 0.06, 0.07, 0.09, 0.97 }, { 0.22, 0.26, 0.32 }, { 0.50, 0.83, 1.00 }
 local WHITE = "Interface\\Buttons\\WHITE8x8"
 local ROUND = "Interface\\CHARACTERFRAME\\TempPortraitAlphaMask"
-local W, PAD = 440, 16
+local W, PAD = 490, 16
 
 local f
 local updates = {}
@@ -147,9 +147,9 @@ local function Make()
     Switch(TX("Sounds of the direction arrow", "Töne des Richtungspfeils"), left, y, function() return S().arrowSound ~= false end,
         function(v) S().arrowSound = v end,
         TX("A sound when the direction arrow starts and when you are there.", "Ein Ton, wenn der Richtungspfeil startet und wenn du da bist."))
-    Switch(TX("Metres instead of yards", "Meter statt Yards"), right, y, function() return S().units == "m" end,
+    Switch(TX("Distance in metres, not yards", "Entfernung in Metern statt Yards"), right, y, function() return S().units == "m" end,
         function(v) S().units = v and "m" or "yd"; ns.List.Update() end,
-        TX("The unit of all distances.", "Die Einheit aller Entfernungen."))
+        TX("The unit of all distances. Yards are the game's own unit.", "Die Einheit aller Entfernungen. Yards sind die Einheit des Spiels."))
 
     y = y - 38
     Heading(TX("Skill bar", "Skill-Leiste"), y)
