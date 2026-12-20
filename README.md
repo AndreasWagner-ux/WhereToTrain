@@ -1,6 +1,6 @@
 # Where to Train? [Forever]
 
-Shows what your class can learn, what it costs and where the nearest suitable class trainer stands. For World of Warcraft: Forever, in English and German.
+Shows what your class and your professions can learn, what it costs and where the nearest suitable trainer stands. For World of Warcraft: Forever, in English and German.
 
 - **Spell list** by level with prices. Tick what you want to learn and see the total.
 - **Profession recipes** (button in the title bar): what your professions can still learn from a trainer, by skill, with prices and the nearest suitable trainer.

@@ -1,9 +1,11 @@
 ## Interface: 16001
 ## Title: |cff80d4ffWhere to Train?|r [Forever]
-## Notes: What your class can learn, what it costs and the way to the nearest class trainer.
-## Notes-deDE: Was deine Klasse lernen kann, was es kostet und der Weg zum nächsten Klassenlehrer.
+## Notes: What your class and your professions can learn, what it costs and the way to the nearest trainer.
+## Notes-deDE: Was deine Klasse und deine Berufe lernen können, was es kostet und der Weg zum nächsten Lehrer.
 ## Author: Andreaswagner-ux
-## Version: 0.1.2
+## Category: Nexus - Addons for work and play
+## IconTexture: Interface\Icons\INV_Misc_Book_09
+## Version: 0.1.3
 ## Dependencies: NexusDB
 ## SavedVariables: WhereToTrainDB
 ## SavedVariablesPerCharacter: WhereToTrainCharDB

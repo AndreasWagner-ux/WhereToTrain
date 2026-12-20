@@ -1,5 +1,19 @@
 # Changelog
 
+## Version 0.1.3
+
+Copy all folders from the zip (`WhereToTrain`, `NexusDB`, `NexusDB_Classes`, `NexusDB_Professions`, `NexusDB_Vendors`) and restart the game once, a /reload is not enough.
+
+### English
+
+- The zip now holds **NexusDB 0.1.1**. Please do not install the zip of version 0.1.2 over it any more: its older database does not work with Fieldkit 0.6.9.
+- In the addon list, Where to Train? stands under the heading "Nexus - Addons for work and play", has an icon, and its description names professions too.
+
+### Deutsch
+
+- In der Zip liegt jetzt **NexusDB 0.1.1**. Bitte die Zip von Version 0.1.2 nicht mehr darüber installieren: Mit der älteren Datenbank darin läuft Fieldkit 0.6.9 nicht.
+- In der Addon-Liste steht Where to Train? unter der Überschrift "Nexus - Addons for work and play", hat ein Icon, und die Beschreibung nennt auch die Berufe.
+
 ## Version 0.1.2
 
 Copy all four folders from the zip (`WhereToTrain`, `NexusDB`, `NexusDB_Classes`, `NexusDB_Professions`) and restart the game once, a /reload is not enough.
