@@ -1,5 +1,19 @@
 # Changelog
 
+## Version 0.1.6
+
+The zip holds a new NexusDB folder (`NexusDB_Items`): copy all folders and restart the game once, a /reload is not enough.
+
+### English
+
+- **Class quests included:** for every spell you get from a quest, Where to Train? knows the whole quest chain, now also the quests that send you there (for example Call of Fire, from your shaman trainer to Bruegs Kindleborn). Take one and the arrow leads you on, step by step.
+- **The arrow says what to do:** below the name it shows "Take the quest", "Task" or "Hand in the quest", and below that the quest's goal as your quest log writes it.
+
+### Deutsch
+
+- **Klassenquests inklusive:** Zu jedem Zauber, den man über eine Quest bekommt, kennt Where to Train? die ganze Questreihe, jetzt auch die Quests, die dich dorthin schicken (zum Beispiel Ruf des Feuers, vom Schamanenlehrer zu Bruegs Kindleborn). Nimm eine an, und der Pfeil führt dich Schritt für Schritt weiter.
+- **Der Pfeil sagt, was zu tun ist:** Unter dem Namen steht "Quest annehmen", "Aufgabe" oder "Quest abgeben", darunter das Ziel der Quest, wie es in deinem Questlog steht.
+
 ## Version 0.1.5
 
 No new files: a /reload is enough. If the version number still shows 0.1.4, restart the game once.

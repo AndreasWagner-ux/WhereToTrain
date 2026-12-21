@@ -5,7 +5,7 @@
 ## Author: Andreaswagner-ux
 ## Category: Nexus - Addons for work and play
 ## IconTexture: Interface\Icons\INV_Misc_Book_09
-## Version: 0.1.5
+## Version: 0.1.6
 ## Dependencies: NexusDB
 ## SavedVariables: WhereToTrainDB
 ## SavedVariablesPerCharacter: WhereToTrainCharDB

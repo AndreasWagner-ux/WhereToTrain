@@ -2,11 +2,11 @@
 
 Shows what your class and your professions can learn, what it costs and where the nearest suitable trainer stands. For World of Warcraft: Forever, in English and German.
 
+- **Class quests included:** for every spell you get from a quest, Where to Train? knows the whole quest chain, including the quests that send you there. Take the first quest and an arrow leads you step by step: to the quest giver, to the goal, back to hand it in, then on to the next quest.
 - **Spell list** by level with prices. Tick what you want to learn and see the total.
 - **Profession recipes** (button in the title bar): what your professions can still learn from a trainer, by skill, with prices and the nearest suitable trainer.
 - **Skill bar** below the zone name at the minimap: the icons of your professions with your skill. It can also be moved freely or switched off.
 - **Direction arrow** to the nearest class or profession trainer.
-- **Spells from quests:** who gives the quest and, once you have it, where the next step is. An arrow leads you there as soon as you take the quest.
 - Every visit to a trainer keeps places, levels and prices right.
 
 Needs [NexusDB](https://github.com/AndreasWagner-ux/NexusDB), the shared database. It is already in the zip.
@@ -25,7 +25,7 @@ Arrow: right-click removes it, Shift + drag moves it.
 
 ## Installation
 
-Download `WhereToTrain-x.y.z.zip` from the releases and copy all four folders (`WhereToTrain`, `NexusDB`, `NexusDB_Classes`, `NexusDB_Professions`) to `World of Warcraft\_forever_\Interface\AddOns\` and restart the game.
+Download `WhereToTrain-x.y.z.zip` from the releases and copy all folders in it (`WhereToTrain`, `NexusDB` and the `NexusDB_...` folders) to `World of Warcraft\_forever_\Interface\AddOns\` and restart the game.
 
 ## Credits
 

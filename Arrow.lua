@@ -13,7 +13,7 @@ local AREA = 25             -- yards, for a place where something is to do
 local OFF_COURSE, ON_COURSE = pi / 4, pi / 9
 local SOUND_GAP = 3
 
-local frame, ring, icon, arrow, dist, name
+local frame, ring, icon, arrow, dist, name, task, goal
 local target
 local offCourse, lastSound, lastPos, lastMove = false, -100, nil, 0
 
@@ -138,6 +138,15 @@ local function Make()
     dist:SetPoint("TOP", ring, "BOTTOM", 0, -6)
     name = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     name:SetPoint("TOP", dist, "BOTTOM", 0, -1)
+    -- a quest: what to do there, and the quest's goal as the game writes it (21 Dec 2026, Andreas)
+    task = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    task:SetPoint("TOP", name, "BOTTOM", 0, -2)
+    goal = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    goal:SetPoint("TOP", task, "BOTTOM", 0, -1)
+    goal:SetWidth(220)
+    goal:SetJustifyH("CENTER")
+    goal:SetWordWrap(true)
+    goal:SetMaxLines(3)
 
     frame:SetMovable(true)
     frame:EnableMouse(true)
@@ -161,6 +170,8 @@ local function Make()
             GameTooltip:AddLine(title and TX("Class quest: ", "Klassenquest: ") .. title or TX("Class quest", "Klassenquest"), 1, 0.82, 0, true)
             local spell = ns.SpellName(q.spell)
             if spell then GameTooltip:AddLine(TX("At the end you learn: ", "Am Ende lernst du: ") .. spell, 0.4, 0.85, 0.4, true) end
+            local g = ns.QuestGoal and ns.QuestGoal(q.id)
+            if g then GameTooltip:AddLine(g, 1, 1, 1, true) end
             GameTooltip:AddLine(" ")
         end
         GameTooltip:AddLine(target.name, 1, 1, 1)
@@ -191,6 +202,13 @@ function A.Set(p, trainer, toLearn, quest)
     target = { map = p.map, name = p.name or "?", cont = cont, wx = wx, wy = wy, trainer = trainer, npc = p.npc, toLearn = toLearn, quest = quest, prof = p.prof }
     icon:SetTexture(trainer and p.icon or trainer and "Interface\\Icons\\INV_Misc_Book_09" or quest and ns.SpellIcon(quest.spell) or "Interface\\Icons\\INV_Misc_Note_01")
     name:SetText(target.name)
+    local TASK = {
+        from = TX("Take the quest", "Quest annehmen"),
+        obj = TX("Task", "Aufgabe"),
+        to = TX("Hand in the quest", "Quest abgeben"),
+    }
+    task:SetText(quest and TASK[quest.kind] or "")
+    goal:SetText(quest and ns.QuestGoal and ns.QuestGoal(quest.id) or "")
     offCourse, lastPos = false, nil
     Place()
     frame:Show()

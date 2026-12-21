@@ -43,6 +43,14 @@ function ns.QuestName(id)
     if type(n) == "string" and n ~= "" then return n end
     if id then Try(QL.RequestLoadQuestByID, id) end
 end
+-- the short goal of a quest in your log, as the game writes it ("Find Bruegs Kindleborn in Dun
+-- Morogh."), in the client language; nil = not in the log or no text (21 Dec 2026, Andreas)
+function ns.QuestGoal(id)
+    local idx = id and Try(QL.GetLogIndexForQuestID, id)
+    if not idx or not GetQuestLogQuestText then return end
+    local ok, _, goal = pcall(GetQuestLogQuestText, idx)
+    if ok and type(goal) == "string" and goal ~= "" then return goal end
+end
 local function On(id) return not turned[id] and Try(QL.IsOnQuest, id) == true end
 local function Done(id) return turned[id] or Try(QL.IsQuestFlaggedCompleted, id) == true end
 
@@ -60,6 +68,8 @@ local function Chain(s)
                 seen[id] = true
                 out[#out + 1] = id
                 Add(q.any); Add(q.all)
+                -- quests that only send you to the giver (21 Dec 2026): followed while you have one
+                Add(q.crumbs)
             end
         end
     end
