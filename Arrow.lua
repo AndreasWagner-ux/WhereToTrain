@@ -41,7 +41,7 @@ local function Update()
     local pc, px, py = ns.PlayerWorld()
     if not (pc and t.cont and pc == t.cont) then
         arrow:Hide()
-        dist:SetText(TX("other region", "andere Region"))
+        dist:SetText(TX("other region"))
         dist:SetTextColor(0.7, 0.7, 0.7)
         return
     end
@@ -65,7 +65,7 @@ local function Update()
         -- a quest: stay until it is taken, done or handed in
         if t.trainer or (t.quest and not t.quest.tooEarly) then
             arrow:Hide()
-            dist:SetText(TX("Here", "Hier"))
+            dist:SetText(TX("Here"))
             dist:SetTextColor(0.3, 1, 0.3)
         else
             ns.Follow.Stop(nil)
@@ -106,7 +106,8 @@ end
 local function Make()
     frame = CreateFrame("Frame", "WhereToTrainArrow", UIParent)
     frame:SetSize(SIZE, SIZE + 28)
-    frame:SetFrameStrata("MEDIUM")
+    frame:SetFrameStrata("DIALOG") -- 23 Dec 2026 (Andreas): always above every window
+    frame:SetFrameLevel(400)
     frame:SetClampedToScreen(true)
     local function Round(tex)
         local m = frame:CreateMaskTexture()
@@ -167,17 +168,17 @@ local function Make()
         if q then
             -- say what this is: nobody expects a quest arrow from a trainer addon (20 Dec 2026, Andreas)
             local title = ns.QuestName(q.id)
-            GameTooltip:AddLine(title and TX("Class quest: ", "Klassenquest: ") .. title or TX("Class quest", "Klassenquest"), 1, 0.82, 0, true)
+            GameTooltip:AddLine(title and TX("Class quest: ") .. title or TX("Class quest"), 1, 0.82, 0, true)
             local spell = ns.SpellName(q.spell)
-            if spell then GameTooltip:AddLine(TX("At the end you learn: ", "Am Ende lernst du: ") .. spell, 0.4, 0.85, 0.4, true) end
+            if spell then GameTooltip:AddLine(TX("At the end you learn: ") .. spell, 0.4, 0.85, 0.4, true) end
             local g = ns.QuestGoal and ns.QuestGoal(q.id)
             if g then GameTooltip:AddLine(g, 1, 1, 1, true) end
             GameTooltip:AddLine(" ")
         end
         GameTooltip:AddLine(target.name, 1, 1, 1)
         GameTooltip:AddLine(ns.ZoneName(target.map), 1, 0.82, 0)
-        GameTooltip:AddLine(TX("Right-click: remove.", "Rechtsklick: entfernen."), 0.5, 0.75, 1)
-        GameTooltip:AddLine(TX("Shift + drag: move.", "Umschalt + Ziehen: verschieben."), 0.5, 0.75, 1)
+        GameTooltip:AddLine(TX("Right-click: remove."), 0.5, 0.75, 1)
+        GameTooltip:AddLine(TX("Shift + drag: move."), 0.5, 0.75, 1)
         GameTooltip:AddLine("Where to Train?", 0.5, 0.5, 0.5)
         GameTooltip:Show()
     end)
@@ -195,17 +196,19 @@ end
 -- p = { map, x, y, name }, trainer = true when it leads to a trainer (p.prof, p.icon: a profession trainer),
 -- toLearn = true when spells are planned: then the arrow goes away once they are learned
 -- quest = { id, kind, tooEarly, spell } when it follows a quest
-function A.Set(p, trainer, toLearn, quest)
+-- renew = function giving the nearest trainer again: then the arrow looks again after a hearthstone,
+-- a portal or a new zone, and switches when another one is nearer now (22 Dec 2026, Andreas)
+function A.Set(p, trainer, toLearn, quest, renew)
     if not p then return end
     if not frame then Make() end
     local cont, wx, wy = ns.World(p.map, p.x, p.y)
-    target = { map = p.map, name = p.name or "?", cont = cont, wx = wx, wy = wy, trainer = trainer, npc = p.npc, toLearn = toLearn, quest = quest, prof = p.prof }
+    target = { map = p.map, name = p.name or "?", cont = cont, wx = wx, wy = wy, trainer = trainer, npc = p.npc, toLearn = toLearn, quest = quest, prof = p.prof, weapon = p.weapon, renew = renew }
     icon:SetTexture(trainer and p.icon or trainer and "Interface\\Icons\\INV_Misc_Book_09" or quest and ns.SpellIcon(quest.spell) or "Interface\\Icons\\INV_Misc_Note_01")
     name:SetText(target.name)
     local TASK = {
-        from = TX("Take the quest", "Quest annehmen"),
-        obj = TX("Task", "Aufgabe"),
-        to = TX("Hand in the quest", "Quest abgeben"),
+        from = TX("Take the quest"),
+        obj = TX("Task"),
+        to = TX("Hand in the quest"),
     }
     task:SetText(quest and TASK[quest.kind] or "")
     goal:SetText(quest and ns.QuestGoal and ns.QuestGoal(quest.id) or "")
@@ -225,6 +228,24 @@ function A.Talked(npc)
         ns.Follow.Check(true) -- back to the quest
     end
 end
+function A.Active() return target ~= nil end
+
+-- after a hearthstone, a portal or a new zone: is another trainer nearer now?
+function A.Renew()
+    if not (target and target.renew) then return end
+    local p = target.renew()
+    if p and (p.npc ~= target.npc or p.map ~= target.map) then
+        A.Set(p, true, target.toLearn, nil, target.renew)
+    end
+end
+local moved = CreateFrame("Frame")
+moved:RegisterEvent("PLAYER_ENTERING_WORLD")
+moved:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+moved:SetScript("OnEvent", function()
+    -- a moment later: right after a loading screen the position is not known yet
+    C_Timer.After(1, A.Renew)
+end)
 function A.IsTrainer() return target ~= nil and target.trainer == true end
 function A.Prof() return target and target.prof end
+function A.WeaponMaster() return target and target.weapon and target.npc or nil end
 function A.ToLearn() return target ~= nil and target.toLearn == true end

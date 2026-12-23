@@ -9,8 +9,8 @@ local P = {}
 ns.Prof = P
 
 local RANK_NAME = {
-    [75] = TX("Apprentice", "Lehrling"), [150] = TX("Journeyman", "Geselle"),
-    [225] = TX("Expert", "Experte"), [300] = TX("Artisan", "Fachmann"),
+    [75] = TX("Apprentice"), [150] = TX("Journeyman"),
+    [225] = TX("Expert"), [300] = TX("Artisan"),
 }
 -- these ranks come from a book and from a quest in Forever, not from a trainer
 local NO_TRAINER = { cooking = true, firstaid = true }
@@ -97,7 +97,7 @@ end
 -- One recipe
 ------------------------------------------------------------
 function P.Name(e)
-    if e.rank then return (RANK_NAME[e.max] or "?") .. TX(" (up to ", " (bis ") .. e.max .. ")" end
+    if e.rank then return (RANK_NAME[e.max] or "?") .. TX(" (up to ") .. e.max .. ")" end
     return ns.SpellName(e.id) or "..."
 end
 function P.Icon(e)
@@ -142,8 +142,8 @@ end
 
 -- where a rank comes from when no trainer has it
 function P.Other(e)
-    if e.rank and NO_TRAINER[e.prof.key] then return e.max == 225 and TX("Book", "Buch") or TX("Quest", "Quest") end
-    return TX("no trainer known", "kein Lehrer bekannt")
+    if e.rank and NO_TRAINER[e.prof.key] then return e.max == 225 and TX("Book") or TX("Quest") end
+    return TX("no trainer known")
 end
 
 -- planned and learnable now, for one profession or all of yours
@@ -159,17 +159,17 @@ end
 
 function P.Summary()
     local mine = P.Mine()
-    if #mine == 0 then return TX("No profession learned yet.", "Noch kein Beruf gelernt."), false end
+    if #mine == 0 then return TX("No profession learned yet."), false end
     local n, cost = P.Sum()
     if n > 0 then
-        return n .. " " .. (n == 1 and TX("recipe", "Rezept") or TX("recipes", "Rezepte")) .. TX(" planned, ", " vorgemerkt, ") .. ns.Money(cost), true
+        return n .. " " .. (n == 1 and TX("recipe") or TX("recipes")) .. TX(" planned, ") .. ns.Money(cost), true
     end
     local open = 0
     for _, p in ipairs(mine) do
         for _, e in ipairs(p.all) do if P.State(e) == "now" then open = open + 1 end end
     end
-    if open > 0 then return TX("No recipe planned, " .. open .. " available", "Kein Rezept vorgemerkt, " .. open .. " lernbar"), true end
-    return TX("No new recipe to learn right now.", "Gerade kein neues Rezept zu lernen."), false
+    if open > 0 then return TX("No recipe planned, %s available"):format(open), true end
+    return TX("No new recipe to learn right now."), false
 end
 
 -- all recipes of a profession by skill: { { skill = 50, list = { ... } }, ... }

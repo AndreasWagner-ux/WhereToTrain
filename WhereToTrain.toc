@@ -5,17 +5,20 @@
 ## Author: Andreaswagner-ux
 ## Category: Nexus - Addons for work and play
 ## IconTexture: Interface\Icons\INV_Misc_Book_09
-## Version: 0.1.6
+## Version: 0.1.7
 ## Dependencies: NexusDB
 ## SavedVariables: WhereToTrainDB
 ## SavedVariablesPerCharacter: WhereToTrainCharDB
 ## X-License: GPL-3.0-or-later
 ## X-Website: https://github.com/AndreasWagner-ux/WhereToTrain
 
+Locales.lua
 Core.lua
 Quest.lua
 Prof.lua
+Weapon.lua
 Arrow.lua
 List.lua
 Skills.lua
 Setup.lua
+Photo.lua

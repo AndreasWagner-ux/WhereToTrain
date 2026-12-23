@@ -183,20 +183,20 @@ end
 
 function ns.StepText(s)
     local step, p = ns.StepPlace(s)
-    local from = TX("Quest from level ", "Quest ab Stufe ") .. s.level
+    local from = TX("Quest from level ") .. s.level
     local where = p and (p.name .. ", " .. ns.ZoneName(p.map))
     if not step or step.kind == "from" then
         if where then
             -- a later quest of the chain
             if s.level <= ns.Level() and step.quest and not ns.IsFirst(step.quest) then
-                return TX("Next quest: ", "Nächste Quest: ") .. where
+                return TX("Next quest: ") .. where
             end
             return from .. ": " .. where
         end
         local a = s.areas and s.areas[1] and C_Map.GetAreaInfo and C_Map.GetAreaInfo(s.areas[1])
         return a and (from .. ": " .. a) or from
     end
-    if step.kind == "to" then return TX("Go to: ", "Geh zu: ") .. (where or "?") end
+    if step.kind == "to" then return TX("Go to: ") .. (where or "?") end
     local text = step.text or (p and p.name) or "?"
     return p and (text .. ", " .. ns.ZoneName(p.map)) or text
 end

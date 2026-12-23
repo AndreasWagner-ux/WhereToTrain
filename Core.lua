@@ -3,8 +3,7 @@
 
 local ADDON, ns = ...
 
-local DE = GetLocale() == "deDE"
-function ns.TX(en, de) return DE and de or en end
+local DE = GetLocale() == "deDE" -- the client language, for names from the game data
 ns.DE = DE
 local TX = ns.TX
 
@@ -252,7 +251,7 @@ end
 function ns.Summary()
     local n, cost = ns.Sum()
     if n > 0 then
-        return n .. " " .. (n == 1 and TX("spell", "Zauber") or TX("spells", "Zauber")) .. TX(" planned, ", " vorgemerkt, ") .. ns.Money(cost), true
+        return n .. " " .. (n == 1 and TX("spell") or TX("spells")) .. TX(" planned, ") .. ns.Money(cost), true
     end
     local open, nextLevel = 0, nil
     for _, s in ipairs(list) do
@@ -261,19 +260,19 @@ function ns.Summary()
         if st == "later" and not s.quest and (not nextLevel or s.level < nextLevel) then nextLevel = s.level end
     end
     if open > 0 then
-        return TX("No spell planned, " .. open .. " available", "Kein Zauber vorgemerkt, " .. open .. " lernbar"), true
+        return TX("No spell planned, %s available"):format(open), true
     end
-    return TX("Nothing new to learn.", "Nichts Neues zu lernen.")
-        .. (nextLevel and (TX(" Next spells at level ", " Nächste Zauber ab Stufe ") .. nextLevel) or ""), false
+    return TX("Nothing new to learn.")
+        .. (nextLevel and (TX(" Next spells at level ") .. nextLevel) or ""), false
 end
 
 function ns.Money(c)
     c = math.floor((c or 0) + 0.5)
     local g, s, k = math.floor(c / 10000), math.floor(c / 100) % 100, c % 100
     local t = {}
-    if g > 0 then t[#t + 1] = g .. " " .. TX("gold", "Gold") end
-    if s > 0 then t[#t + 1] = s .. " " .. TX("silver", "Silber") end
-    if k > 0 or #t == 0 then t[#t + 1] = k .. " " .. TX("copper", "Kupfer") end
+    if g > 0 then t[#t + 1] = g .. " " .. TX("gold") end
+    if s > 0 then t[#t + 1] = s .. " " .. TX("silver") end
+    if k > 0 or #t == 0 then t[#t + 1] = k .. " " .. TX("copper") end
     return table.concat(t, " ")
 end
 
@@ -322,7 +321,7 @@ end
 
 function ns.DistText(d)
     if not d or d >= 1e7 then return nil end
-    if d >= 1e6 then return TX("other continent", "anderer Kontinent") end
+    if d >= 1e6 then return TX("other continent") end
     if ns.S().units == "m" then
         local m = d * 0.9144
         if m >= 1000 then
@@ -365,6 +364,8 @@ end
 ------------------------------------------------------------
 local function TrainerNpc()
     local guid = UnitGUID("npc")
+    -- in dungeons the game locks this, using it would be an error
+    if issecretvalue and issecretvalue(guid) then return nil end
     return guid and tonumber(guid:match("^%a+%-%d+%-%d+%-%d+%-%d+%-(%d+)%-"))
 end
 
@@ -448,7 +449,9 @@ function ns.Refresh()
         if ns.List then ns.List.Update() end
         -- everything learned: the arrow to the trainer is done
         local prof = ns.Arrow.Prof()
-        local learned = ns.Arrow.ToLearn() and (prof and ns.Prof.Sum(prof) or ns.Sum()) == 0
+        local master = ns.Arrow.WeaponMaster()
+        local learned = ns.Arrow.ToLearn()
+            and (master and ns.Weapon.Sum(master) or not master and (prof and ns.Prof.Sum(prof) or ns.Sum())) == 0
         if learned then ns.Arrow.Clear() end
         ns.Follow.Check(learned)
     end)
@@ -461,7 +464,7 @@ ev:SetScript("OnEvent", function(_, event, a)
         if a ~= ADDON then return end
         ev:UnregisterEvent("ADDON_LOADED")
         InitDB()
-        if (DB.VERSION or 0) < 1 then ns.Print(TX("NexusDB is too old, please update it.", "NexusDB ist zu alt, bitte aktualisieren.")) end
+        if (DB.VERSION or 0) < 1 then ns.Print(TX("NexusDB is too old, please update it.")) end
         TakeOver()
         Build()
         ns.TrimQuests(list)

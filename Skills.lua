@@ -76,8 +76,8 @@ local function Tooltip(b)
     GameTooltip:SetOwner(b, "ANCHOR_BOTTOMLEFT")
     GameTooltip:AddDoubleLine(d.name, d.rank .. " / " .. d.max, 1, 0.82, 0, Color(d.rank, d.max))
     if d.max > 0 and d.max < 300 then
-        if d.rank >= d.max then GameTooltip:AddLine(TX("Cap reached: learn the next rank.", "Limit erreicht: Lerne den nächsten Rang."), 1, 0.35, 0.3, true)
-        elseif d.max - d.rank <= CLOSE then GameTooltip:AddLine(TX("Close to the cap: the next rank is due soon.", "Limit fast erreicht: Bald ist der nächste Rang fällig."), 1, 0.9, 0.1, true) end
+        if d.rank >= d.max then GameTooltip:AddLine(TX("Cap reached: learn the next rank."), 1, 0.35, 0.3, true)
+        elseif d.max - d.rank <= CLOSE then GameTooltip:AddLine(TX("Close to the cap: the next rank is due soon."), 1, 0.9, 0.1, true) end
     end
     local p = Full(d)
     if p then
@@ -88,16 +88,16 @@ local function Tooltip(b)
             elseif st == "later" and (not nextE or e.skill < nextE.skill) then nextE = e end
         end
         table.sort(now, function(x, y) if x.skill ~= y.skill then return x.skill > y.skill end return x.id < y.id end)
-        if #now > 0 then GameTooltip:AddLine(TX("At the trainer now:", "Jetzt beim Lehrer:"), 0.37, 0.88, 0.42) end
+        if #now > 0 then GameTooltip:AddLine(TX("At the trainer now:"), 0.37, 0.88, 0.42) end
         for i = 1, math.min(5, #now) do GameTooltip:AddDoubleLine("  " .. P.Name(now[i]), ns.Money(now[i].cost), 1, 1, 1, 0.7, 0.7, 0.7) end
-        if #now > 5 then GameTooltip:AddLine("  " .. TX("and " .. #now - 5 .. " more", "und " .. #now - 5 .. " weitere"), 0.6, 0.6, 0.6) end
+        if #now > 5 then GameTooltip:AddLine("  " .. TX("and %s more"):format(#now - 5), 0.6, 0.6, 0.6) end
         if nextE then
-            GameTooltip:AddLine(TX("Next:", "Als Nächstes:"), 1, 0.82, 0)
-            GameTooltip:AddDoubleLine("  " .. P.Name(nextE), TX("at skill ", "ab Skill ") .. nextE.skill, 1, 1, 1, 0.7, 0.7, 0.7)
+            GameTooltip:AddLine(TX("Next:"), 1, 0.82, 0)
+            GameTooltip:AddDoubleLine("  " .. P.Name(nextE), TX("at skill ") .. nextE.skill, 1, 1, 1, 0.7, 0.7, 0.7)
         end
     end
-    GameTooltip:AddLine(TX("Click: recipes of this profession", "Klick: Rezepte dieses Berufs"), 0.5, 0.75, 1)
-    if ns.S().skillsFree then GameTooltip:AddLine(TX("Shift + drag: move", "Umschalt + Ziehen: verschieben"), 0.5, 0.75, 1) end
+    GameTooltip:AddLine(TX("Click: recipes of this profession"), 0.5, 0.75, 1)
+    if ns.S().skillsFree then GameTooltip:AddLine(TX("Shift + drag: move"), 0.5, 0.75, 1) end
     GameTooltip:Show()
 end
 
@@ -264,7 +264,7 @@ end
 function K.Toggle()
     ns.S().skills = ns.S().skills == false
     K.Update()
-    ns.Print(ns.S().skills and TX("Skill bar on.", "Skill-Leiste an.") or TX("Skill bar off.", "Skill-Leiste aus."))
+    ns.Print(ns.S().skills and TX("Skill bar on.") or TX("Skill bar off."))
 end
 
 local ev = CreateFrame("Frame")

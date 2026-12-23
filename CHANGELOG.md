@@ -1,5 +1,29 @@
 # Changelog
 
+## Version 0.1.7
+
+New files: restart the game once, a /reload is not enough. **NexusDB is no longer in the zip.** If you already have it, there is nothing to do; otherwise install it separately (see the README).
+
+### English
+
+- New: **weapon masters.** Which weapons your class can still learn, what they cost and who teaches them, the nearest at the top. A click sets the direction arrow. Open it with the sword icon or `/wtt weapon`; it can be switched off in the setup.
+- The title bar has icons for class spells, professions and weapon masters instead of words.
+- Closing the list closes the setup too.
+- The direction arrow always stays on top of other windows.
+- New: `/wtt photos` takes screenshots of every window by itself, `/wtt english` shows the English texts on any client.
+- Fixed: a possible error when talking to a trainer while the game hides who it is.
+
+### Deutsch
+
+Neue Dateien: Spiel einmal ganz neu starten, ein /reload reicht nicht. **NexusDB ist nicht mehr in der Zip.** Wer es schon hat, muss nichts tun; sonst extra installieren (siehe README).
+
+- Neu: **Waffenmeister.** Welche Waffen deine Klasse noch lernen kann, was sie kosten und wer sie lehrt, der nächste ganz oben. Ein Klick setzt den Richtungspfeil. Öffnen über das Schwert-Icon oder `/wtt waffen`; im Setup abschaltbar.
+- In der Titelleiste stehen Icons für Klassenzauber, Berufe und Waffenmeister statt Wörtern.
+- Schließen der Liste schließt auch das Setup.
+- Der Richtungspfeil liegt immer über anderen Fenstern.
+- Neu: `/wtt fotos` macht von selbst Screenshots aller Fenster, `/wtt english` zeigt die englischen Texte in jedem Client.
+- Behoben: möglicher Fehler beim Ansprechen eines Lehrers, wenn das Spiel verbirgt, wer es ist.
+
 ## Version 0.1.6
 
 The zip holds a new NexusDB folder (`NexusDB_Items`): copy all folders and restart the game once, a /reload is not enough.

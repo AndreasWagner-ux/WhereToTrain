@@ -135,61 +135,66 @@ local function Make()
 
     local S, left, right = ns.S, PAD, W / 2 + 4
     local y = -42
-    Heading(TX("General", "Allgemein"), y)
+    Heading(TX("General"), y)
     y = y - 26
-    Switch(TX("Minimap button", "Minimap-Button"), left, y, function() return S().minimap end,
+    Switch(TX("Minimap button"), left, y, function() return S().minimap end,
         function(v) S().minimap = v; ns.Minimap() end,
-        TX("The round button at the minimap. Without it: /wtt", "Der runde Button an der Minimap. Ohne ihn: /wtt"))
-    Switch(TX("Hide learned", "Gelerntes ausblenden"), right, y, function() return S().hideKnown end,
+        TX("The round button at the minimap. Without it: /wtt"))
+    Switch(TX("Hide learned"), right, y, function() return S().hideKnown end,
         function(v) S().hideKnown = v; ns.List.Update() end,
-        TX("The list leaves out spells and recipes you already know.", "Die Liste lässt Zauber und Rezepte weg, die du schon kannst."))
+        TX("The list leaves out spells and recipes you already know."))
     y = y - 26
-    Switch(TX("Sounds of the direction arrow", "Töne des Richtungspfeils"), left, y, function() return S().arrowSound ~= false end,
+    Switch(TX("Sounds of the direction arrow"), left, y, function() return S().arrowSound ~= false end,
         function(v) S().arrowSound = v end,
-        TX("A sound when the direction arrow starts and when you are there.", "Ein Ton, wenn der Richtungspfeil startet und wenn du da bist."))
-    Switch(TX("Distance in metres, not yards", "Entfernung in Metern statt Yards"), right, y, function() return S().units == "m" end,
+        TX("A sound when the direction arrow starts and when you are there."))
+    Switch(TX("Distance in metres, not yards"), right, y, function() return S().units == "m" end,
         function(v) S().units = v and "m" or "yd"; ns.List.Update() end,
-        TX("The unit of all distances. Yards are the game's own unit.", "Die Einheit aller Entfernungen. Yards sind die Einheit des Spiels."))
+        TX("The unit of all distances. Yards are the game's own unit."))
+    y = y - 26
+    Switch(TX("Weapon masters"), left, y, ns.Weapon.On,
+        function(v)
+            S().weapons = v
+            if not v and ns.List.GetMode() == "arms" then ns.List.Mode(false) else ns.List.Update() end
+        end,
+        TX("An icon in the list: which weapons your class can still learn, and the way to the weapon master."))
 
     y = y - 38
-    Heading(TX("Skill bar", "Skill-Leiste"), y)
+    Heading(TX("Skill bar"), y)
     y = y - 26
-    Switch(TX("Show the skill bar", "Skill-Leiste anzeigen"), left, y, function() return S().skills ~= false end,
+    Switch(TX("Show the skill bar"), left, y, function() return S().skills ~= false end,
         function(v) S().skills = v; ns.Skills.Update() end,
-        TX("Your professions with their skill, below the zone name at the minimap. Without the bar the minimap goes back to its usual place.",
-            "Deine Berufe mit ihrem Skill, unter dem Zonennamen an der Minimap. Ohne die Leiste geht die Minimap an ihren normalen Platz zurück."))
-    Switch(TX("Move freely", "Frei verschieben"), right, y, function() return S().skillsFree end,
+        TX("Your professions with their skill, below the zone name at the minimap. Without the bar the minimap goes back to its usual place."))
+    Switch(TX("Move freely"), right, y, function() return S().skillsFree end,
         function(v) ns.Skills.Free(v) end,
-        TX("The bar leaves the minimap. Drag it while this window is open, later with Shift + drag. Switched off it docks at the minimap again.",
-            "Die Leiste löst sich von der Minimap. Solange dieses Fenster offen ist, ziehst du sie einfach, später mit Umschalt + Ziehen. Ausgeschaltet dockt sie wieder an der Minimap an."),
+        TX("The bar leaves the minimap. Drag it while this window is open, later with Shift + drag. Switched off it docks at the minimap again."),
         function() return S().skills ~= false end)
 
     y = y - 38
-    Heading(TX("Database", "Datenbank"), y)
+    Heading(TX("Database"), y)
     y = y - 26
     local function I() return ns.DB.Info and ns.DB.Info() or {} end
     Info("NexusDB", y, function()
         local i = I()
         local a, b, c = (i.date or ""):match("(%d+)%-(%d+)%-(%d+)")
-        return TX("version ", "Version ") .. (i.version or "?") .. (a and (TX(", data of ", ", Daten vom ") .. Day(a, b, c)) or "")
+        return TX("version ") .. (i.version or "?") .. (a and (TX(", data of ") .. Day(a, b, c)) or "")
     end)
-    Info(TX("Game version", "Spielversion"), y - 18, function() return I().game or "?" end)
-    Info(TX("Your visits", "Deine Besuche"), y - 36, function()
+    Info(TX("Game version"), y - 18, function() return I().game or "?" end)
+    Info(TX("Your visits"), y - 36, function()
         local i = I()
-        if (i.trainers or 0) == 0 then return TX("none yet", "noch keine") end
-        return (i.trainers == 1 and TX("1 trainer", "1 Lehrer") or TX(i.trainers .. " trainers", i.trainers .. " Lehrer"))
-            .. (i.last and (TX(", last on ", ", zuletzt am ") .. Day(date("%Y", i.last), date("%m", i.last), date("%d", i.last))) or "")
+        if (i.trainers or 0) == 0 then return TX("none yet") end
+        return (i.trainers == 1 and TX("1 trainer") or TX("%s trainers"):format(i.trainers))
+            .. (i.last and (TX(", last on ") .. Day(date("%Y", i.last), date("%m", i.last), date("%d", i.last))) or "")
     end)
 
     y = y - 66
-    local reset = ns.FlatButton(f, TX("Reset windows", "Fenster zurücksetzen"), 150, 22)
+    local reset = ns.FlatButton(f, TX("Reset windows"), 150, 22)
     reset:SetPoint("TOPLEFT", PAD, y)
     reset:SetScript("OnClick", function()
         ns.List.Reset()
         ns.Skills.Free(false)
         Refresh()
     end)
-    Tip(reset, TX("Reset windows", "Fenster zurücksetzen"), TX("The list goes back beside the minimap, the skill bar docks again.", "Die Liste geht zurück neben die Minimap, die Skill-Leiste dockt wieder an."))
+    Tip(reset, TX("Reset windows"), TX("The list goes back beside the minimap, the skill bar docks again."))
     f:SetSize(W, -y + 22 + PAD)
     f:SetScript("OnShow", function(self)
         self:ClearAllPoints()
