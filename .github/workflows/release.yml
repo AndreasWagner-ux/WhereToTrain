@@ -9,6 +9,11 @@ on:
     branches: [main]
     paths: [WhereToTrain.toc]
   workflow_dispatch:
+    inputs:
+      curseforge:
+        description: Upload the released version to CurseForge again
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -19,6 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build the zip and publish the release
+        id: release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -41,3 +47,40 @@ jobs:
           (cd /tmp/build && zip -qr "/tmp/WhereToTrain-$version.zip" .)
           gh release create "$tag" "/tmp/WhereToTrain-$version.zip" \
             --target "$GITHUB_SHA" --title "Where to Train? $version" --notes-file /tmp/notes.md --latest
+          echo "new=true" >> "$GITHUB_OUTPUT"
+
+      # The same zip goes to CurseForge (24 Dec 2026). The token is the repository secret CF_API_KEY.
+      # Again by hand, for a version that is already released: Run workflow, tick "curseforge".
+      - name: Upload to CurseForge
+        if: steps.release.outputs.new == 'true' || inputs.curseforge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          CF_URL: https://wow.curseforge.com
+          CF_PROJECT: "1894280"
+          CF_RELATIONS: '[{"slug": "nexusdb", "projectID": 1894667, "type": "requiredDependency"}]'
+          CF_GAME: "1.60.1"
+          CF_TYPE: "88568" # WoW Forever
+        run: |
+          set -euo pipefail
+          if [ -z "$CF_API_KEY" ]; then
+            echo "::warning::No secret CF_API_KEY in this repository: not uploaded to CurseForge."
+            exit 0
+          fi
+          version=$(sed -n 's/^## Version: *//p' WhereToTrain.toc | tr -d '\r ')
+          tag="v$version"
+          rm -rf /tmp/cf && mkdir -p /tmp/cf
+          gh release download "$tag" -p '*.zip' -D /tmp/cf
+          gh release view "$tag" --json body --jq .body > /tmp/cf/notes.md
+          zip=$(ls /tmp/cf/*.zip)
+          curl -sS --fail-with-body -H "X-Api-Token: $CF_API_KEY" "$CF_URL/api/game/versions" > /tmp/cf/versions.json
+          game=$(jq --arg n "$CF_GAME" --argjson t "$CF_TYPE" '[.[] | select(.gameVersionTypeID == $t and .name == $n) | .id][0] // empty' /tmp/cf/versions.json)
+          test -n "$game" || { echo "::error::CurseForge does not list game version $CF_GAME for Forever"; exit 1; }
+          jq -n --rawfile log /tmp/cf/notes.md --arg name "Where to Train? $version" --argjson game "$game" --argjson rel "$CF_RELATIONS" \
+            '{changelog: $log, changelogType: "markdown", displayName: $name, gameVersions: [$game], releaseType: "release"}
+             + (if ($rel | length) > 0 then {relations: {projects: $rel}} else {} end)' > /tmp/cf/metadata.json
+          curl -sS --fail-with-body -H "X-Api-Token: $CF_API_KEY" \
+            -F "metadata=</tmp/cf/metadata.json" -F "file=@$zip" \
+            "$CF_URL/api/projects/$CF_PROJECT/upload-file" | tee /tmp/cf/answer.json
+          jq -e .id /tmp/cf/answer.json > /dev/null
+          echo "::notice::Uploaded to CurseForge, waiting for their review."
