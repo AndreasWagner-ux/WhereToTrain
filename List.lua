@@ -806,6 +806,60 @@ end
 -- Minimap button
 ------------------------------------------------------------
 local mm
+-- 26 Dec 2026 (Andreas): the icon blinks while the trainer has a ticked spell for you.
+-- Golden for spells; with a switch also green for recipes of your professions, spells go first.
+local GOLD, GREEN = { 1, 0.8, 0.2 }, { 0.25, 1, 0.3 }
+-- a light over a round minimap icon that comes and goes
+local function Glow(button)
+    local glow = CreateFrame("Frame", nil, button)
+    glow:SetAllPoints(button)
+    glow:Hide()
+    local light = glow:CreateTexture(nil, "OVERLAY", nil, 1)
+    light:SetTexture("Interface\\CHARACTERFRAME\\TempPortraitAlphaMask")
+    light:SetPoint("CENTER", button, "TOPLEFT", 16.5, -15.5)
+    light:SetSize(21, 21)
+    light:SetBlendMode("ADD")
+    local ring = glow:CreateTexture(nil, "OVERLAY", nil, 2)
+    ring:SetTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+    ring:SetAllPoints(button)
+    ring:SetBlendMode("ADD")
+    local pulse = glow:CreateAnimationGroup()
+    pulse:SetLooping("BOUNCE")
+    local a = pulse:CreateAnimation("Alpha")
+    a:SetFromAlpha(0); a:SetToAlpha(1); a:SetDuration(0.7); a:SetSmoothing("IN_OUT")
+    -- the game stops it when the icon is hidden (setup, Alt + Z), so it starts with every show
+    glow:SetScript("OnShow", function() pulse:Play() end)
+    glow:SetScript("OnHide", function() pulse:Stop() end)
+    function glow:Color(c)
+        light:SetVertexColor(c[1], c[2], c[3], 0.75)
+        ring:SetVertexColor(c[1], c[2], c[3])
+    end
+    return glow
+end
+-- color: nil = off
+local function Light(glow, color)
+    if not glow then return end
+    if color then glow:Color(color) end
+    local on = color ~= nil
+    if on ~= glow:IsShown() then glow:SetShown(on) end
+end
+local bagGlow
+function ns.Blink()
+    if not mm then return end
+    local s = ns.S()
+    local color
+    if s.blink ~= false and s.minimap then
+        if ns.Sum() > 0 then color = GOLD
+        elseif s.blinkProf and ns.Prof.Sum() > 0 then color = GREEN end
+    end
+    Light(mm.glow, color)
+    -- MinimapButtonBag Reborn (MBB) has put our button away: its own icon blinks instead.
+    -- MBBOriginalParent is only there while it holds the button.
+    local bag = _G.MBB_MinimapButtonFrame
+    local away = color and bag and mm.MBBOriginalParent and not mm:IsVisible()
+    if away and not bagGlow then bagGlow = Glow(bag) end
+    Light(bagGlow, away and color or nil)
+end
 local function PlaceMM()
     local a = math.rad(ns.S().mmAngle or 225)
     local r = Minimap:GetWidth() / 2 + 10
@@ -834,6 +888,10 @@ function ns.Minimap()
         border:SetSize(53, 53)
         border:SetPoint("TOPLEFT")
         border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+        mm.glow = Glow(mm)
+        -- put away or taken out by a button bag
+        mm:HookScript("OnShow", ns.Blink)
+        mm:HookScript("OnHide", ns.Blink)
         mm:SetScript("OnClick", function(_, button) if button == "RightButton" then ns.ToggleSetup() else M.Toggle() end end)
         mm:SetScript("OnDragStart", function(self)
             self:SetScript("OnUpdate", function()
@@ -849,6 +907,8 @@ function ns.Minimap()
             GameTooltip:SetOwner(self, "ANCHOR_LEFT")
             GameTooltip:AddLine("Where to Train?", unpack(ACCENT))
             GameTooltip:AddLine((ns.Summary()), 1, 1, 1)
+            local recipes, some = ns.Prof.Summary()
+            if some then GameTooltip:AddLine(recipes, 1, 1, 1) end
             GameTooltip:AddLine(TX("Click: spell list"), 0.7, 0.7, 0.7)
             GameTooltip:AddLine(TX("Right-click: setup"), 0.7, 0.7, 0.7)
             GameTooltip:Show()

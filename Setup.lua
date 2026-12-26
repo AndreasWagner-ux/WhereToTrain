@@ -138,7 +138,7 @@ local function Make()
     Heading(TX("General"), y)
     y = y - 26
     Switch(TX("Minimap button"), left, y, function() return S().minimap end,
-        function(v) S().minimap = v; ns.Minimap() end,
+        function(v) S().minimap = v; ns.Minimap(); ns.Blink() end,
         TX("The round button at the minimap. Without it: /wtt"))
     Switch(TX("Hide learned"), right, y, function() return S().hideKnown end,
         function(v) S().hideKnown = v; ns.List.Update() end,
@@ -157,6 +157,15 @@ local function Make()
             if not v and ns.List.GetMode() == "arms" then ns.List.Mode(false) else ns.List.Update() end
         end,
         TX("An icon in the list: which weapons your class can still learn, and the way to the weapon master."))
+    Switch(TX("Minimap button blinks"), right, y, function() return S().blink ~= false end,
+        function(v) S().blink = v; ns.Blink() end,
+        TX("The button at the minimap blinks as long as your class trainer has a spell for you that is ticked in the list. If MinimapButtonBag has put the button away, its icon blinks instead."),
+        function() return S().minimap end)
+    y = y - 26
+    Switch(TX("Blinks for recipes too"), right, y, function() return S().blinkProf end,
+        function(v) S().blinkProf = v or nil; ns.Blink() end,
+        TX("Green when a trainer has a recipe for your professions that is ticked in the list, golden for spells. With both it is golden. All recipes are ticked until you untick them."),
+        function() return S().minimap and S().blink ~= false end)
 
     y = y - 38
     Heading(TX("Skill bar"), y)

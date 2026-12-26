@@ -1,5 +1,27 @@
 # Changelog
 
+## Version 0.1.8
+
+26 December 2026 / 26. Dezember 2026
+
+No new files: a /reload is enough. Please update NexusDB to 0.1.7 as well: it has corrected skills for 32 recipes.
+
+### English
+
+- New: **the minimap button blinks** in gold as long as your class trainer has a spell for you that is ticked in the list. It can be switched off in the setup.
+- **For recipes too, if you like:** with the switch "Blinks for recipes too" it blinks in green when a trainer has a recipe or the next rank for your professions. Off by default. With both it is golden.
+- **Works with MinimapButtonBag Reborn:** if it has put the button away, its own icon blinks instead.
+- The tooltip of the minimap button also says how many recipes you can learn and what they cost.
+
+### Deutsch
+
+Keine neuen Dateien: ein /reload reicht. Bitte auch NexusDB auf 0.1.7 aktualisieren, dort sind die Skillwerte von 32 Rezepten berichtigt.
+
+- Neu: **Der Minimap-Button blinkt** golden, solange dein Klassenlehrer einen Zauber für dich hat, der in der Liste angehakt ist. Im Setup abschaltbar.
+- **Auf Wunsch auch für Berufsrezepte:** Mit dem Schalter "Blinkt auch für Berufsrezepte" blinkt er grün, wenn ein Lehrer ein Rezept oder den nächsten Rang für deine Berufe hat. Standardmäßig aus. Bei beidem blinkt er golden.
+- **Klappt mit MinimapButtonBag Reborn:** Hat es den Button eingesammelt, blinkt stattdessen dessen Icon.
+- Der Tooltip am Minimap-Button nennt auch, wie viele Rezepte du lernen kannst und was sie kosten.
+
 ## Version 0.1.7
 
 New files: restart the game once, a /reload is not enough. **NexusDB is no longer in the zip.** If you already have it, there is nothing to do; otherwise install it separately (see the README).

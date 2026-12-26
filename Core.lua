@@ -447,6 +447,7 @@ function ns.Refresh()
         wipe(knownCache)
         ns.Prof.Wipe()
         if ns.List then ns.List.Update() end
+        if ns.Blink then ns.Blink() end
         -- everything learned: the arrow to the trainer is done
         local prof = ns.Arrow.Prof()
         local master = ns.Arrow.WeaponMaster()

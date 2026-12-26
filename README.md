@@ -7,6 +7,7 @@ Shows what your class and your professions can learn, what it costs and where th
 - **Profession recipes** (icon in the title bar): what your professions can still learn from a trainer, by skill, with prices and the nearest suitable trainer.
 - **Weapon masters** (icon in the title bar): which weapons your class can still learn, what they cost and which weapon master teaches them, the nearest at the top.
 - **Skill bar** below the zone name at the minimap: the icons of your professions with your skill. It can also be moved freely or switched off.
+- **Blinking minimap button** as long as your class trainer has something for you, in gold; with a switch also in green for recipes. Works with MinimapButtonBag Reborn too.
 - **Direction arrow** to the nearest class trainer, profession trainer or weapon master.
 - Every visit to a trainer keeps places, levels and prices right.
 
