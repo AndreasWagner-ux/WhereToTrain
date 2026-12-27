@@ -128,6 +128,7 @@ if locale == "deDE" then
     T["Hide learned weapons"] = "Gelernte Waffen ausblenden"
     T["Which weapons your class can still learn, and where."] = "Welche Waffen deine Klasse noch lernen kann und wo."
     T["Click: spell list"] = "Klick: Zauberliste"
+    T["Click: profession recipes"] = "Klick: Berufsrezepte"
     T["Right-click: setup"] = "Rechtsklick: Setup"
 
     -- Skills.lua

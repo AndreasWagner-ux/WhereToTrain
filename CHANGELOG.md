@@ -1,5 +1,23 @@
 # Changelog
 
+## Version 0.1.9
+
+27 December 2026 / 27. Dezember 2026
+
+No new files: a /reload is enough.
+
+### English
+
+- New: **a click on the minimap button opens the list it blinks for.** Green opens the profession recipes, scrolled to the first one you can learn now; a folded profession with something new opens too. Gold opens the spell list. If it does not blink, you get the list you looked at last, as before.
+- The tooltip of the minimap button says which list a click opens.
+
+### Deutsch
+
+Keine neuen Dateien: ein /reload reicht.
+
+- Neu: **Ein Klick auf den Minimap-Button öffnet die Liste, für die er blinkt.** Bei Grün kommen die Berufsrezepte, gleich beim ersten, das du jetzt lernen kannst; ein eingeklappter Beruf mit etwas Neuem klappt auf. Bei Gold kommt die Zauberliste. Blinkt er nicht, kommt wie bisher die Liste, die du zuletzt offen hattest.
+- Der Tooltip am Minimap-Button nennt die Liste, die ein Klick öffnet.
+
 ## Version 0.1.8
 
 26 December 2026 / 26. Dezember 2026

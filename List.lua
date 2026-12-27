@@ -802,6 +802,26 @@ function M.ShowProf(p)
     Draw()
 end
 
+-- the recipes, scrolled to the first one that is ticked and learnable now
+function M.ShowNew()
+    -- a folded profession with something to learn opens
+    local closed = WhereToTrainCharDB.closed
+    for _, p in ipairs(closed and ns.Prof.Mine() or {}) do
+        if closed[p.key] and ns.Prof.Sum(p) > 0 then closed[p.key] = nil end
+    end
+    M.Mode(true)
+    local head, skill = 1, 1
+    for i, l in ipairs(lines) do
+        if l.prof then head = i elseif l.skill then skill = i
+        elseif l.recipe and l.state == "now" and ns.Prof.Wanted(l.recipe) then
+            -- near the top of its profession: with the name of the profession and its trainer
+            offset = (i - head <= 8 and head or skill) - 1
+            Draw()
+            return
+        end
+    end
+end
+
 ------------------------------------------------------------
 -- Minimap button
 ------------------------------------------------------------
@@ -843,15 +863,27 @@ local function Light(glow, color)
     local on = color ~= nil
     if on ~= glow:IsShown() then glow:SetShown(on) end
 end
+local function BlinkColor()
+    local s = ns.S()
+    if s.blink == false or not s.minimap then return nil end
+    if ns.Sum() > 0 then return GOLD end
+    if s.blinkProf and ns.Prof.Sum() > 0 then return GREEN end
+end
+-- 27 Dec 2026 (Andreas): a click opens the list the icon blinks for: green = recipes, golden =
+-- spells; without a light the list you looked at last
+local function OpenBlinking()
+    local color = not M.IsShown() and BlinkColor()
+    M.Toggle()
+    if color == GREEN then
+        M.ShowNew()
+    elseif color == GOLD then
+        M.Mode(false)
+    end
+end
 local bagGlow
 function ns.Blink()
     if not mm then return end
-    local s = ns.S()
-    local color
-    if s.blink ~= false and s.minimap then
-        if ns.Sum() > 0 then color = GOLD
-        elseif s.blinkProf and ns.Prof.Sum() > 0 then color = GREEN end
-    end
+    local color = BlinkColor()
     Light(mm.glow, color)
     -- MinimapButtonBag Reborn (MBB) has put our button away: its own icon blinks instead.
     -- MBBOriginalParent is only there while it holds the button.
@@ -892,7 +924,7 @@ function ns.Minimap()
         -- put away or taken out by a button bag
         mm:HookScript("OnShow", ns.Blink)
         mm:HookScript("OnHide", ns.Blink)
-        mm:SetScript("OnClick", function(_, button) if button == "RightButton" then ns.ToggleSetup() else M.Toggle() end end)
+        mm:SetScript("OnClick", function(_, button) if button == "RightButton" then ns.ToggleSetup() else OpenBlinking() end end)
         mm:SetScript("OnDragStart", function(self)
             self:SetScript("OnUpdate", function()
                 local mx, my = Minimap:GetCenter()
@@ -909,7 +941,9 @@ function ns.Minimap()
             GameTooltip:AddLine((ns.Summary()), 1, 1, 1)
             local recipes, some = ns.Prof.Summary()
             if some then GameTooltip:AddLine(recipes, 1, 1, 1) end
-            GameTooltip:AddLine(TX("Click: spell list"), 0.7, 0.7, 0.7)
+            local color = BlinkColor()
+            local recipeList = color == GREEN or not color and prof
+            GameTooltip:AddLine(recipeList and TX("Click: profession recipes") or TX("Click: spell list"), 0.7, 0.7, 0.7)
             GameTooltip:AddLine(TX("Right-click: setup"), 0.7, 0.7, 0.7)
             GameTooltip:Show()
         end)
