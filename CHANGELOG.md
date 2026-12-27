@@ -1,5 +1,21 @@
 # Changelog
 
+## Version 0.1.10
+
+27 December 2026 / 27. Dezember 2026
+
+No new files: a /reload is enough.
+
+### English
+
+- New: **the minimap button blinks per profession.** In the setup, below "Blinks for recipes too", every profession of your character has its own switch. Switch off the ones you do not want to level any further. It is kept for each character. The recipes stay in the list.
+
+### Deutsch
+
+Keine neuen Dateien: ein /reload reicht.
+
+- Neu: **Der Minimap-Button blinkt pro Beruf.** In den Einstellungen hat unter "Blinkt auch für Berufsrezepte" jeder Beruf deines Charakters einen eigenen Schalter. Schalte die Berufe aus, die du nicht weiter skillen willst. Das gilt für jeden Charakter einzeln. Die Rezepte bleiben in der Liste.
+
 ## Version 0.1.9
 
 27 December 2026 / 27. Dezember 2026

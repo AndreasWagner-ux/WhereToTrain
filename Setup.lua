@@ -10,6 +10,7 @@ local ROUND = "Interface\\CHARACTERFRAME\\TempPortraitAlphaMask"
 local W, PAD = 490, 16
 
 local f
+local host -- what is being filled: the window, or its lower part that moves with the professions
 local updates = {}
 
 local function Version()
@@ -28,7 +29,7 @@ end
 local function Tip(w, title, text)
     w:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:AddLine(title, 1, 1, 1)
+        GameTooltip:AddLine(type(title) == "function" and title() or title, 1, 1, 1)
         GameTooltip:AddLine(text, 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
     end)
@@ -36,11 +37,11 @@ local function Tip(w, title, text)
 end
 
 local function Heading(text, y)
-    local t = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local t = host:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     t:SetPoint("TOPLEFT", PAD, y)
     t:SetTextColor(ACCENT[1], ACCENT[2], ACCENT[3])
     t:SetText(text)
-    local line = f:CreateTexture(nil, "ARTWORK")
+    local line = host:CreateTexture(nil, "ARTWORK")
     line:SetPoint("TOPLEFT", PAD, y - 16); line:SetPoint("TOPRIGHT", -PAD, y - 16)
     line:SetHeight(1)
     line:SetColorTexture(BORDER[1], BORDER[2], BORDER[3], 1)
@@ -49,7 +50,7 @@ end
 -- the toggle switch: a rounded track, grey when off, blue when on, with a white knob.
 -- need: without it the switch is greyed out
 local function Switch(label, x, y, get, set, tip, need)
-    local b = CreateFrame("Button", nil, f)
+    local b = CreateFrame("Button", nil, host)
     b:SetSize(W / 2 - PAD - 4, 22)
     b:SetPoint("TOPLEFT", x, y)
     local H, B = 14, 28
@@ -75,7 +76,7 @@ local function Switch(label, x, y, get, set, tip, need)
         set(not get())
         Refresh()
     end)
-    Tip(b, label, tip)
+    Tip(b, function() return b.text:GetText() end, tip)
     updates[#updates + 1] = function()
         local on = get() and true or false
         for _, t in ipairs(parts) do
@@ -87,14 +88,46 @@ local function Switch(label, x, y, get, set, tip, need)
         b.text:SetTextColor(c, c, c)
         b:SetAlpha((not need or need()) and 1 or 0.4)
     end
+    return b
+end
+
+-- one switch for each of your professions; which ones these are can change, so the window
+-- grows and shrinks with them
+local function ProfSwitches(y, left, right, need)
+    local head = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    head:SetPoint("TOPLEFT", PAD, y - 5)
+    head:SetTextColor(0.64, 0.68, 0.73)
+    head:SetText(TX("Blinks for these professions (this character only):"))
+    local mine, made = {}, {}
+    local function One(i)
+        return Switch("", i % 2 == 1 and left or right, y - 22 - math.floor((i - 1) / 2) * 24,
+            function() return mine[i] and ns.Prof.Blinks(mine[i]) end,
+            function(v) if mine[i] then ns.Prof.SetBlinks(mine[i], v); ns.Blink() end end,
+            TX("Off: the minimap button no longer blinks for recipes of this profession. They stay in the list."),
+            need)
+    end
+    for i = 1, 6 do made[i] = One(i) end
+    -- first of all, so the switches know their profession
+    table.insert(updates, 1, function()
+        mine = ns.Prof.Mine()
+        for i, b in ipairs(made) do
+            b:SetShown(mine[i] ~= nil)
+            if mine[i] then b.text:SetText(mine[i].title) end
+        end
+        head:SetShown(#mine > 0)
+        head:SetAlpha(need() and 1 or 0.4)
+        local used = #mine > 0 and 24 + math.ceil(math.min(#mine, #made) / 2) * 24 or 0
+        f.lower:SetPoint("TOPLEFT", 0, y - used)
+        f:SetHeight(used - y + f.lower:GetHeight())
+    end)
 end
 
 local function Info(label, y, text)
-    local l = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local l = host:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     l:SetPoint("TOPLEFT", PAD, y)
     l:SetTextColor(0.64, 0.68, 0.73)
     l:SetText(label)
-    local r = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local r = host:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     r:SetPoint("TOPLEFT", PAD + 130, y)
     r:SetPoint("RIGHT", f, "RIGHT", -PAD, 0)
     r:SetJustifyH("LEFT")
@@ -103,6 +136,7 @@ end
 
 local function Make()
     f = CreateFrame("Frame", "WhereToTrainSetup", UIParent, "BackdropTemplate")
+    host = f
     f:SetFrameStrata("DIALOG")
     f:SetToplevel(true)
     f:SetClampedToScreen(true)
@@ -166,8 +200,15 @@ local function Make()
         function(v) S().blinkProf = v or nil; ns.Blink() end,
         TX("Green when a trainer has a recipe for your professions that is ticked in the list, golden for spells. With both it is golden. All recipes are ticked until you untick them."),
         function() return S().minimap and S().blink ~= false end)
+    f:SetWidth(W)
+    f.lower = CreateFrame("Frame", nil, f)
+    f.lower:SetSize(W, 1)
+    ProfSwitches(y - 26, left, right,
+        function() return S().minimap and S().blink ~= false and S().blinkProf and true or false end)
 
-    y = y - 38
+    -- everything below moves with the number of professions
+    host = f.lower
+    y = -12
     Heading(TX("Skill bar"), y)
     y = y - 26
     Switch(TX("Show the skill bar"), left, y, function() return S().skills ~= false end,
@@ -196,7 +237,7 @@ local function Make()
     end)
 
     y = y - 66
-    local reset = ns.FlatButton(f, TX("Reset windows"), 150, 22)
+    local reset = ns.FlatButton(host, TX("Reset windows"), 150, 22)
     reset:SetPoint("TOPLEFT", PAD, y)
     reset:SetScript("OnClick", function()
         ns.List.Reset()
@@ -204,7 +245,7 @@ local function Make()
         Refresh()
     end)
     Tip(reset, TX("Reset windows"), TX("The list goes back beside the minimap, the skill bar docks again."))
-    f:SetSize(W, -y + 22 + PAD)
+    f.lower:SetHeight(-y + 22 + PAD)
     f:SetScript("OnShow", function(self)
         self:ClearAllPoints()
         self:SetPoint("CENTER")

@@ -802,18 +802,20 @@ function M.ShowProf(p)
     Draw()
 end
 
--- the recipes, scrolled to the first one that is ticked and learnable now
+-- the recipes, scrolled to the first one that is ticked and learnable now, in a profession the
+-- icon blinks for
 function M.ShowNew()
     -- a folded profession with something to learn opens
     local closed = WhereToTrainCharDB.closed
     for _, p in ipairs(closed and ns.Prof.Mine() or {}) do
-        if closed[p.key] and ns.Prof.Sum(p) > 0 then closed[p.key] = nil end
+        if closed[p.key] and ns.Prof.Blinks(p) and ns.Prof.Sum(p) > 0 then closed[p.key] = nil end
     end
     M.Mode(true)
     local head, skill = 1, 1
     for i, l in ipairs(lines) do
         if l.prof then head = i elseif l.skill then skill = i
-        elseif l.recipe and l.state == "now" and ns.Prof.Wanted(l.recipe) then
+        elseif l.recipe and l.state == "now" and ns.Prof.Wanted(l.recipe)
+            and ns.Prof.Blinks(l.recipe.prof) then
             -- near the top of its profession: with the name of the profession and its trainer
             offset = (i - head <= 8 and head or skill) - 1
             Draw()
@@ -867,7 +869,7 @@ local function BlinkColor()
     local s = ns.S()
     if s.blink == false or not s.minimap then return nil end
     if ns.Sum() > 0 then return GOLD end
-    if s.blinkProf and ns.Prof.Sum() > 0 then return GREEN end
+    if s.blinkProf and ns.Prof.BlinkNow() then return GREEN end
 end
 -- 27 Dec 2026 (Andreas): a click opens the list the icon blinks for: green = recipes, golden =
 -- spells; without a light the list you looked at last

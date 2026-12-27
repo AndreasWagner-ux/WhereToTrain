@@ -157,6 +157,24 @@ function P.Sum(only)
     return n, cost
 end
 
+-- 27 Dec 2026 (Andreas): the minimap button blinks per profession, for each character on its own.
+-- Kept are only the ones switched off.
+function P.Blinks(p)
+    local off = WhereToTrainCharDB.noBlink
+    return not (off and off[p.key])
+end
+function P.SetBlinks(p, on)
+    WhereToTrainCharDB.noBlink = WhereToTrainCharDB.noBlink or {}
+    WhereToTrainCharDB.noBlink[p.key] = not on or nil
+end
+-- is there something to learn now in a profession that may blink?
+function P.BlinkNow()
+    for _, p in ipairs(P.Mine()) do
+        if P.Blinks(p) and P.Sum(p) > 0 then return true end
+    end
+    return false
+end
+
 function P.Summary()
     local mine = P.Mine()
     if #mine == 0 then return TX("No profession learned yet."), false end
