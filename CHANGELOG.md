@@ -1,5 +1,23 @@
 # Changelog
 
+## Version 0.1.11
+
+28 December 2026 / 28. Dezember 2026
+
+No new files: a /reload is enough.
+
+### English
+
+- Fixed: **the right trainer for profession recipes.** The addon always took the nearest one, even if he would send you away. For the crafting main professions a trainer who has already shown you a recipe now comes first, unless another one is 1000 yards nearer.
+- High trainers come last until your skill is high enough for them. Trainers up to 225 are expected to start at skill 125, those up to 300 at skill 200.
+
+### Deutsch
+
+Keine neuen Dateien: ein /reload reicht.
+
+- Behoben: **der richtige Lehrer für Berufsrezepte.** Das Addon nahm immer den nächsten, auch wenn er dich wegschicken würde. Bei den Haupt-Handwerksberufen kommt jetzt ein Lehrer zuerst, der dir ein Rezept schon gezeigt hat, außer ein anderer steht 1000 Yards näher.
+- Hohe Lehrer kommen zuletzt, solange dein Skill für sie nicht reicht. Angenommen wird: Lehrer bis 225 ab Skill 125, Lehrer bis 300 ab Skill 200.
+
 ## Version 0.1.10
 
 27 December 2026 / 27. Dezember 2026

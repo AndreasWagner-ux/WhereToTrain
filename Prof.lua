@@ -229,17 +229,60 @@ local function Place(npc, p)
     return t
 end
 
+-- 28 Dec 2026 (Andreas): sent to Georgio Bolero for the Azure Silk Hood, who had nothing for him;
+-- Sellandus beside him had shown it. So a trainer who showed you a recipe beats one who did not,
+-- unless that one is 1000 yards nearer. And high trainers of the crafting main professions send beginners away
+-- ("You need more training"): those who teach up to 225 probably before skill 125, up to 300 before
+-- 200. They come last, unless they showed you their list.
+local EVERYBODY = { mining = true, herbalism = true, skinning = true, fishing = true, cooking = true, firstaid = true }
+local function Showed(npc, e)
+    if e.prof.second or EVERYBODY[e.prof.key] then return true end -- they teach everybody: only the distance counts
+    local v = DB.TrainerVisits()[npc]
+    return v and v.teach and v.teach[e.id] or false
+end
+-- How far a trainer teaches. The data has no limit (0) for some, like Charles Worth in the Alterac
+-- Mountains: then it follows from the highest recipe he teaches (28 Dec 2026, Andreas: sent to him at
+-- tailoring 123, because only Georgio Bolero counted as a high trainer).
+local caps = {}
+local function CapOf(key, npc)
+    local c = caps[key]
+    if not c then
+        c = { data = {}, top = {} }
+        for _, t in ipairs(DB.ProfessionTrainers(key)) do c.data[t[1]] = t[2] end
+        for _, r in ipairs(DB.TrainerRecipes(key)) do
+            for _, t in ipairs(DB.Teachers(r.id)) do c.top[t[1]] = math.max(c.top[t[1]] or 0, r.skill or 0) end
+        end
+        caps[key] = c
+    end
+    local cap = c.data[npc] or 0
+    if cap > 0 then return cap end
+    local top = c.top[npc] or 0
+    return top > 225 and 300 or top > 150 and 225 or top
+end
+local function SendsAway(npc, p)
+    if p.second or EVERYBODY[p.key] then return false end
+    local v = DB.TrainerVisits()[npc]
+    if v and v.teach and next(v.teach) then return false end
+    local cap = CapOf(p.key, npc)
+    return (p.rank or 0) < (cap > 225 and 200 or cap > 150 and 125 or 0)
+end
+-- what counts for the choice: the distance, longer for the less certain ones
+local function Weight(d, showed, away) return d + (showed and 0 or 1000) + (away and 2e6 or 0) end
+
 -- the trainers of one recipe, nearest first: { place, distance, sure }
 function P.Places(e)
     local pc, px, py = ns.PlayerWorld()
     local out = {}
     for _, t in ipairs(P.Teachers(e)) do
         local pl = Place(t[1], e.prof)
-        if pl then out[#out + 1] = { pl, ns.Dist(pl, pc, px, py), t[2] } end
+        if pl then
+            local d = ns.Dist(pl, pc, px, py)
+            out[#out + 1] = { pl, d, t[2], w = Weight(d, Showed(t[1], e), SendsAway(t[1], e.prof)) }
+        end
     end
     table.sort(out, function(a, b)
         if a[3] ~= b[3] then return a[3] end
-        if a[2] ~= b[2] then return a[2] < b[2] end
+        if a.w ~= b.w then return a.w < b.w end
         return a[1].npc < b[1].npc
     end)
     return out
@@ -274,21 +317,28 @@ function P.Trainer(p)
     local count, anySure = {}, false
     for _, e in ipairs(list) do
         for _, t in ipairs(P.Teachers(e)) do
-            local c = count[t[1]] or { 0, 0 }
+            local c = count[t[1]] or { 0, 0, showed = 0 }
             count[t[1]] = c
             c[2] = c[2] + 1
+            if Showed(t[1], e) then c.showed = c.showed + 1 end
             if t[2] then c[1] = c[1] + 1; anySure = true end
         end
     end
     local k, best = anySure and 1 or 2, 0
     for _, c in pairs(count) do best = math.max(best, c[k]) end
-    local pts = {}
+    local pc, px, py = ns.PlayerWorld()
+    local pl, d, w
     for npc, c in pairs(count) do
-        local pl = c[k] > 0 and c[k] >= best * 0.75 and Place(npc, p)
-        if pl then pl.n = c[k]; pts[#pts + 1] = pl end
+        local x = c[k] > 0 and c[k] >= best * 0.75 and Place(npc, p)
+        if x then
+            local dist = ns.Dist(x, pc, px, py)
+            local weight = Weight(dist, c.showed > 0 and c.showed >= best * 0.75, SendsAway(npc, p))
+            if not w or weight < w or weight == w and npc < pl.npc then
+                x.n = c[k]
+                pl, d, w = x, dist, weight
+            end
+        end
     end
-    table.sort(pts, function(a, b) return a.npc < b.npc end)
-    local pl, d = ns.Nearest(pts)
     return pl, d, pl and pl.n or 0, list == all and 0 or #list, rank
 end
 
