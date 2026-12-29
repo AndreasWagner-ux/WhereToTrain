@@ -134,6 +134,42 @@ local function Info(label, y, text)
     updates[#updates + 1] = function() r:SetText(text()) end
 end
 
+-- 29 Dec 2026 (Andreas): the setup always lies on top and is modal: a dark sheet over the whole
+-- screen takes every click beside it. In a fight the sheet goes away, so nothing is blocked.
+local function MakeModal(w)
+    local sheet = CreateFrame("Frame", nil, UIParent)
+    sheet:SetAllPoints(UIParent)
+    sheet:SetFrameStrata("FULLSCREEN")
+    sheet:EnableMouse(true)
+    sheet:EnableMouseWheel(true)
+    sheet:SetScript("OnMouseWheel", function() end)
+    local dark = sheet:CreateTexture(nil, "BACKGROUND")
+    dark:SetAllPoints()
+    dark:SetColorTexture(0, 0, 0, 0.35)
+    sheet:Hide()
+    local function Put()
+        w:SetFrameStrata("FULLSCREEN")
+        w:SetFrameLevel(50)
+        w:SetToplevel(true)
+        w:Raise()
+        sheet:SetFrameLevel(math.max(1, w:GetFrameLevel() - 2))
+        sheet:SetShown(not InCombatLockdown())
+    end
+    w:HookScript("OnShow", Put)
+    w:HookScript("OnHide", function() sheet:Hide() end)
+    local ev = CreateFrame("Frame")
+    ev:RegisterEvent("PLAYER_REGEN_DISABLED")
+    ev:RegisterEvent("PLAYER_REGEN_ENABLED")
+    ev:SetScript("OnEvent", function(_, e)
+        if e == "PLAYER_REGEN_DISABLED" then sheet:Hide() elseif w:IsShown() then Put() end
+    end)
+end
+-- the skill bar can be dragged while the setup is open: then it has to lie above the sheet
+local function BarOnTop(on)
+    local bar = _G.WhereToTrainSkills
+    if bar then bar:SetFrameStrata(on and ns.S().skillsFree and "FULLSCREEN_DIALOG" or "MEDIUM") end
+end
+
 local function Make()
     f = CreateFrame("Frame", "WhereToTrainSetup", UIParent, "BackdropTemplate")
     host = f
@@ -215,7 +251,7 @@ local function Make()
         function(v) S().skills = v; ns.Skills.Update() end,
         TX("Your professions with their skill, below the zone name at the minimap. Without the bar the minimap goes back to its usual place."))
     Switch(TX("Move freely"), right, y, function() return S().skillsFree end,
-        function(v) ns.Skills.Free(v) end,
+        function(v) ns.Skills.Free(v); BarOnTop(true) end,
         TX("The bar leaves the minimap. Drag it while this window is open, later with Shift + drag. Switched off it docks at the minimap again."),
         function() return S().skills ~= false end)
 
@@ -242,6 +278,7 @@ local function Make()
     reset:SetScript("OnClick", function()
         ns.List.Reset()
         ns.Skills.Free(false)
+        BarOnTop(true)
         Refresh()
     end)
     Tip(reset, TX("Reset windows"), TX("The list goes back beside the minimap, the skill bar docks again."))
@@ -249,9 +286,11 @@ local function Make()
     f:SetScript("OnShow", function(self)
         self:ClearAllPoints()
         self:SetPoint("CENTER")
-        self:Raise()
+        BarOnTop(true)
         Refresh()
     end)
+    f:SetScript("OnHide", function() BarOnTop(false) end)
+    MakeModal(f)
 end
 
 function ns.ToggleSetup()

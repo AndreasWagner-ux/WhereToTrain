@@ -1,5 +1,23 @@
 # Changelog
 
+## Version 0.1.12
+
+29 December 2026 / 29. Dezember 2026
+
+No new files: a /reload is enough.
+
+### English
+
+- **The setup always lies on top.** While it is open, the rest of the screen is slightly dark and takes no clicks. In combat this goes away by itself, so you can always act.
+- A skill bar that you placed freely can still be dragged while the setup is open.
+
+### Deutsch
+
+Keine neuen Dateien: ein /reload reicht.
+
+- **Das Setup liegt immer ganz oben.** Solange es offen ist, wird der Rest des Bildschirms leicht dunkel und nimmt keine Klicks an. Im Kampf verschwindet das von selbst, damit du immer handeln kannst.
+- Eine frei platzierte Skill-Leiste kannst du bei offenem Setup weiter verschieben.
+
 ## Version 0.1.11
 
 28 December 2026 / 28. Dezember 2026
