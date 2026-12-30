@@ -1,5 +1,21 @@
 # Changelog
 
+## Version 0.1.13
+
+30 December 2026 / 30. Dezember 2026
+
+No new files: a /reload is enough.
+
+### English
+
+- **New: the target on the world map.** Where the direction arrow leads, a round icon with a gold rim now stands on the world map, for trainers, weapon masters and the goals of class quests. It goes away together with the arrow. Switch in the setup under "General".
+
+### Deutsch
+
+Keine neuen Dateien: ein /reload reicht.
+
+- **Neu: das Ziel auf der Weltkarte.** Wohin der Richtungspfeil führt, steht jetzt auf der Weltkarte ein rundes Icon mit Goldrand, für Lehrer, Waffenmeister und die Ziele der Klassenquests. Es verschwindet mit dem Pfeil. Schalter im Setup unter "Allgemein".
+
 ## Version 0.1.12
 
 29 December 2026 / 29. Dezember 2026

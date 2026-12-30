@@ -232,6 +232,9 @@ local function Make()
         TX("The button at the minimap blinks as long as your class trainer has a spell for you that is ticked in the list. If MinimapButtonBag has put the button away, its icon blinks instead."),
         function() return S().minimap end)
     y = y - 26
+    Switch(TX("Show the target on the map"), left, y, function() return S().mapPin ~= false end,
+        function(v) S().mapPin = v; ns.Arrow.MapPin() end,
+        TX("While the direction arrow is on, a round icon with a gold rim stands on the world map where it leads. It goes away with the arrow."))
     Switch(TX("Blinks for recipes too"), right, y, function() return S().blinkProf end,
         function(v) S().blinkProf = v or nil; ns.Blink() end,
         TX("Green when a trainer has a recipe for your professions that is ticked in the list, golden for spells. With both it is golden. All recipes are ticked until you untick them."),

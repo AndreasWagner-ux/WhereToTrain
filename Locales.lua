@@ -157,6 +157,8 @@ if locale == "deDE" then
     T["The list leaves out spells and recipes you already know."] = "Die Liste lässt Zauber und Rezepte weg, die du schon kannst."
     T["Sounds of the direction arrow"] = "Töne des Richtungspfeils"
     T["A sound when the direction arrow starts and when you are there."] = "Ein Ton, wenn der Richtungspfeil startet und wenn du da bist."
+    T["Show the target on the map"] = "Ziel auf der Karte zeigen"
+    T["While the direction arrow is on, a round icon with a gold rim stands on the world map where it leads. It goes away with the arrow."] = "Solange der Richtungspfeil an ist, steht an seinem Ziel auf der Weltkarte ein rundes Icon mit Goldrand. Es verschwindet mit dem Richtungspfeil."
     T["Distance in metres, not yards"] = "Entfernung in Metern statt Yards"
     T["The unit of all distances. Yards are the game's own unit."] = "Die Einheit aller Entfernungen. Yards sind die Einheit des Spiels."
     T["An icon in the list: which weapons your class can still learn, and the way to the weapon master."] = "Ein Icon in der Liste: welche Waffen deine Klasse noch lernen kann und der Weg zum Waffenmeister."

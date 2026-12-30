@@ -15,6 +15,7 @@ local SOUND_GAP = 3
 
 local frame, ring, icon, arrow, dist, name, task, goal
 local target
+local MapPin -- forward: the target on the world map
 local offCourse, lastSound, lastPos, lastMove = false, -100, nil, 0
 
 local A = {}
@@ -202,25 +203,117 @@ function A.Set(p, trainer, toLearn, quest, renew)
     if not p then return end
     if not frame then Make() end
     local cont, wx, wy = ns.World(p.map, p.x, p.y)
-    target = { map = p.map, name = p.name or "?", cont = cont, wx = wx, wy = wy, trainer = trainer, npc = p.npc, toLearn = toLearn, quest = quest, prof = p.prof, weapon = p.weapon, renew = renew }
-    icon:SetTexture(trainer and p.icon or trainer and "Interface\\Icons\\INV_Misc_Book_09" or quest and ns.SpellIcon(quest.spell) or "Interface\\Icons\\INV_Misc_Note_01")
+    target = { map = p.map, x = p.x, y = p.y, name = p.name or "?", cont = cont, wx = wx, wy = wy, trainer = trainer, npc = p.npc, toLearn = toLearn, quest = quest, prof = p.prof, weapon = p.weapon, renew = renew }
+    local tex = trainer and p.icon or trainer and "Interface\\Icons\\INV_Misc_Book_09" or quest and ns.SpellIcon(quest.spell) or "Interface\\Icons\\INV_Misc_Note_01"
+    icon:SetTexture(tex)
     name:SetText(target.name)
     local TASK = {
         from = TX("Take the quest"),
         obj = TX("Task"),
         to = TX("Hand in the quest"),
     }
-    task:SetText(quest and TASK[quest.kind] or "")
+    target.task = quest and TASK[quest.kind] or nil
+    target.icon = tex
+    task:SetText(target.task or "")
     goal:SetText(quest and ns.QuestGoal and ns.QuestGoal(quest.id) or "")
     offCourse, lastPos = false, nil
     Place()
     frame:Show()
     Update()
+    MapPin()
 end
 function A.Clear()
     target = nil
     if frame then frame:Hide() end
+    MapPin()
 end
+
+------------------------------------------------------------
+-- The target on the world map (30 Dec 2026, Andreas), the same as in Fieldkit: a round icon where the
+-- trainer stands. Its own frame on the map, so the game's waypoint and other addons stay as they are.
+------------------------------------------------------------
+do
+    local pin
+    local hookedMap = false
+    -- where the target is on the map shown (0 to 1), nil: not on it
+    local function Spot(map)
+        if map == target.map then return target.x / 100, target.y / 100 end
+        if not (target.cont and C_Map.GetMapPosFromWorldPos and CreateVector2D) then return nil end
+        local ok, m, pos = pcall(C_Map.GetMapPosFromWorldPos, target.cont, CreateVector2D(target.wx, target.wy), map)
+        if not ok or m ~= map or not pos then return nil end
+        local x, y = pos.x, pos.y
+        if pos.GetXY then x, y = pos:GetXY() end
+        if type(x) ~= "number" or type(y) ~= "number" or x <= 0 or x >= 1 or y <= 0 or y >= 1 then return nil end
+        return x, y
+    end
+    local function MakePin(canvas)
+        pin = CreateFrame("Frame", "WhereToTrainMapPin", canvas)
+        pin:SetSize(30, 30)
+        pin:SetFrameLevel(canvas:GetFrameLevel() + 3000) -- over the map's own marks
+        local function Disc(layer, sub, size, r, g, b)
+            local t = pin:CreateTexture(nil, layer, nil, sub)
+            t:SetSize(size, size)
+            t:SetPoint("CENTER")
+            if r then t:SetTexture("Interface\\Buttons\\WHITE8x8"); t:SetVertexColor(r, g, b, 1) end
+            if t.AddMaskTexture and pin.CreateMaskTexture then
+                local m = pin:CreateMaskTexture()
+                m:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+                m:SetAllPoints(t)
+                t:AddMaskTexture(m)
+            end
+            return t
+        end
+        Disc("BACKGROUND", 1, 30, 0.05, 0.05, 0.05)
+        Disc("BACKGROUND", 2, 28, 1, 0.82, 0)
+        Disc("BACKGROUND", 3, 24, 0.05, 0.05, 0.05)
+        pin.icon = Disc("ARTWORK", 1, 22)
+        pin.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        pin:SetScript("OnEnter", function(self)
+            if not target then return end
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(target.name, 1, 1, 1)
+            if target.task then GameTooltip:AddLine(target.task, 1, 0.82, 0) end
+            GameTooltip:AddLine("Where to Train?", 0.5, 0.5, 0.5)
+            GameTooltip:Show()
+        end)
+        pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        pin:EnableMouse(true)
+        if pin.SetMouseClickEnabled then pin:SetMouseClickEnabled(false) end -- clicks go on to the map
+    end
+    local function Show()
+        local WM = _G.WorldMapFrame
+        if not (WM and WM.GetCanvas and WM.GetMapID) then return end
+        local x, y
+        if target and ns.S().mapPin ~= false and WM:IsShown() then
+            local map = WM:GetMapID()
+            if type(map) == "number" then x, y = Spot(map) end
+        end
+        if not x then if pin then pin:Hide() end return end
+        local canvas = WM:GetCanvas()
+        if not pin then MakePin(canvas) end
+        -- the map is zoomed, the mark keeps its size
+        local zoom = WM.GetCanvasScale and WM:GetCanvasScale() or 1
+        if type(zoom) ~= "number" or zoom <= 0 then zoom = 1 end
+        pin:SetScale(1 / zoom)
+        pin:ClearAllPoints()
+        pin:SetPoint("CENTER", canvas, "TOPLEFT", canvas:GetWidth() * x * zoom, -canvas:GetHeight() * y * zoom)
+        pin.icon:SetTexture(target.icon or "Interface\\Icons\\INV_Misc_Map_01")
+        pin:Show()
+    end
+    function MapPin()
+        local WM = _G.WorldMapFrame
+        if WM and not hookedMap and WM.OnMapChanged then
+            hookedMap = true
+            local function Again() pcall(Show) end
+            WM:HookScript("OnShow", Again)
+            hooksecurefunc(WM, "OnMapChanged", Again)
+            if WM.OnCanvasScaleChanged then hooksecurefunc(WM, "OnCanvasScaleChanged", Again) end
+        end
+        pcall(Show)
+    end
+    A.MapPin = MapPin
+end
+
 -- talking to this trainer: the arrow has done its job
 function A.Talked(npc)
     if target and target.trainer and target.npc == npc then
