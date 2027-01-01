@@ -1,5 +1,21 @@
 # Changelog
 
+## Version 0.1.14
+
+1 January 2027 / 1. Januar 2027
+
+No new files: a /reload is enough.
+
+### English
+
+- **Every character has its own settings.** If you switch off the blinking at the minimap for one character, it stays off for that one and does not change for the others. Your settings so far are taken over for every character.
+
+### Deutsch
+
+Keine neuen Dateien: ein /reload reicht.
+
+- **Jeder Charakter hat seine eigenen Einstellungen.** Schaltest du das Blinken an der Minimap für einen Charakter aus, bleibt es bei ihm aus, und bei den anderen ändert sich nichts. Deine bisherigen Einstellungen werden für jeden Charakter übernommen.
+
 ## Version 0.1.13
 
 30 December 2026 / 30. Dezember 2026

@@ -18,16 +18,26 @@ local BANK = (Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Playe
 ------------------------------------------------------------
 -- Saved data
 ------------------------------------------------------------
--- WhereToTrainDB: settings (trainers, spells, recipes, profTrainers: visits from before NexusDB, only read once)
--- WhereToTrainCharDB: pick = your own ticks (true / false), everything else is ticked by default
+-- WhereToTrainDB: base (trainers, spells, recipes, profTrainers: visits from before NexusDB, only read once)
+-- WhereToTrainCharDB: settings, pick = your own ticks (true / false), everything else is ticked by default
+-- 1 Jan 2027 (Andreas: he switched something off for one character, and it was back later): every character has its own
+-- settings. WhereToTrainDB.base = what was set for all before, a new character starts with it.
+local function Copy(t)
+    if type(t) ~= "table" then return t end
+    local n = {}
+    for k, v in pairs(t) do n[k] = Copy(v) end
+    return n
+end
 local function InitDB()
     WhereToTrainDB = WhereToTrainDB or {}
     local d = WhereToTrainDB
-    d.settings = d.settings or {}
+    WhereToTrainCharDB = WhereToTrainCharDB or {}
+    d.base = d.base or d.settings or {}
+    WhereToTrainCharDB.settings = WhereToTrainCharDB.settings or Copy(d.base)
+    d.settings = WhereToTrainCharDB.settings -- everybody reads it here, Squared Away too
     local s = d.settings
     if s.units == nil then s.units = DE and "m" or "yd" end
     if s.minimap == nil then s.minimap = true end
-    WhereToTrainCharDB = WhereToTrainCharDB or {}
     WhereToTrainCharDB.pick = WhereToTrainCharDB.pick or {}
 end
 -- visits kept before there was NexusDB move over once

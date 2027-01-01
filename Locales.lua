@@ -148,7 +148,7 @@ if locale == "deDE" then
     T["Minimap button"] = "Minimap-Button"
     T["Blinks for recipes too"] = "Blinkt auch für Berufsrezepte"
     T["Green when a trainer has a recipe for your professions that is ticked in the list, golden for spells. With both it is golden. All recipes are ticked until you untick them."] = "Grün, wenn ein Lehrer ein Rezept für deine Berufe hat, das in der Liste angehakt ist, golden für Zauber. Bei beidem golden. Alle Rezepte sind angehakt, bis du sie abhakst."
-    T["Blinks for these professions (this character only):"] = "Blinkt für diese Berufe (nur dieser Charakter):"
+    T["Blinks for these professions:"] = "Blinkt für diese Berufe:"
     T["Off: the minimap button no longer blinks for recipes of this profession. They stay in the list."] = "Aus: Der Minimap-Button blinkt nicht mehr für Rezepte dieses Berufs. In der Liste bleiben sie."
     T["Minimap button blinks"] = "Minimap-Button blinkt"
     T["The button at the minimap blinks as long as your class trainer has a spell for you that is ticked in the list. If MinimapButtonBag has put the button away, its icon blinks instead."] = "Der Button an der Minimap blinkt, solange dein Klassenlehrer einen Zauber für dich hat, der in der Liste angehakt ist. Hat MinimapButtonBag den Button eingesammelt, blinkt stattdessen dessen Icon."

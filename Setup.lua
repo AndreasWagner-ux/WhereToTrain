@@ -97,7 +97,7 @@ local function ProfSwitches(y, left, right, need)
     local head = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     head:SetPoint("TOPLEFT", PAD, y - 5)
     head:SetTextColor(0.64, 0.68, 0.73)
-    head:SetText(TX("Blinks for these professions (this character only):"))
+    head:SetText(TX("Blinks for these professions:"))
     local mine, made = {}, {}
     local function One(i)
         return Switch("", i % 2 == 1 and left or right, y - 22 - math.floor((i - 1) / 2) * 24,
